@@ -1,6 +1,6 @@
 # 3D_Maze_Game
 
-Three.js + TypeScript + Vite で実装した 3D 迷路探索ゲームです。Cloudflare Pages での公開を前提に静的サイトとしてビルドします。
+Three.js + TypeScript + Vite で実装した 3D 迷路探索ゲームです。Cloudflare Workers での公開を前提に静的サイトとしてビルドします。
 
 ## 特徴
 
@@ -33,7 +33,7 @@ Three.js + TypeScript + Vite で実装した 3D 迷路探索ゲームです。Cl
 ## 開発
 
 ```bash
-nvm use            # Node 20
+nvm use            # Node 24
 npm install
 npm run dev        # ローカル開発（HMR）
 npm run typecheck  # TypeScript 型チェック
@@ -41,30 +41,20 @@ npm run build      # 本番ビルド → dist/
 npm run preview    # 本番ビルドのローカル確認
 ```
 
-## デプロイ（Cloudflare Pages）
+## Cloudflare Workers
 
-`main` への push で GitHub Actions が `dist/` を Cloudflare Pages へ direct upload します。
-
-| 設定                     | 値                                              |
-| ------------------------ | ----------------------------------------------- |
-| Cloudflare Pages project | `3d-maze-game`                                  |
-| Production URL           | `https://3dmazegame.takumi-tokunaga.com/`       |
-| Fallback URL             | `https://3d-maze-game.pages.dev/`               |
-| Build command            | `npm run build`                                 |
-| Build output directory   | `dist/`                                         |
-| GitHub Actions Node.js   | `22`                                            |
-| GitHub Actions secrets   | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` |
-
-- `public/_headers` で `index.html` を `no-cache`、ハッシュ付き `assets/*` を `max-age=31536000, immutable` に分離
-- `three` は独立 chunk として出力され、長期キャッシュが効きます
-- workflow は `npm ci`、`npm run typecheck`、`npm run build` を通してから `npx wrangler@latest pages deploy dist --project-name 3d-maze-game` を実行します
+`main` への push または `gh workflow run deploy.yml --ref main` で本番を更新します。
+GitHub Actions は Node.js 24 で `npm ci`、型検査、`npm run build` を実行し、
+`cf deploy dist --dry-run` で検証した成果物を `cf deploy --prebuilt` で配信します。
+Worker は `3d-maze-game`、公開先は https://3dmazegame.takumi-tokunaga.com/ です。
+production 環境に `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` を設定します。
 
 ## ファイル構成
 
 ```
 .
 ├─ index.html              # エントリ HTML
-├─ public/_headers         # Cloudflare Pages 配信制御
+├─ public/_headers         # Cloudflare Workers 配信制御
 ├─ src/
 │  ├─ main.ts              # エントリ
 │  ├─ Game.ts              # ゲームライフサイクル
