@@ -1,4 +1,4 @@
-import type { Inventory, ToastMessage } from '../types';
+import type { Inventory } from '../types';
 import { MAX_HP } from '../config/constants';
 
 export class HUD {
@@ -7,7 +7,7 @@ export class HUD {
   private timeText: HTMLDivElement;
   private hammerCount: HTMLDivElement;
   private toastContainer: HTMLDivElement;
-  private toasts: ToastMessage[] = [];
+  private shown = '';
 
   constructor(root: HTMLElement) {
     root.innerHTML = `
@@ -33,13 +33,17 @@ export class HUD {
   }
 
   update(hp: number, timeRemaining: number, inventory: Inventory): void {
+    const seconds = Math.floor(timeRemaining);
+    // 表示内容が変わったときだけ DOM を書き換える。
+    const next = `${hp},${seconds},${inventory.wallBreaker}`;
+    if (next === this.shown) return;
+    this.shown = next;
+
     const ratio = Math.max(0, Math.min(1, hp / MAX_HP));
     this.hpBar.style.width = `${ratio * 100}%`;
     this.hpBar.style.background = ratio > 0.5 ? '#5cff5c' : ratio > 0.25 ? '#ffd44c' : '#ff5c5c';
     this.hpText.textContent = `HP ${Math.max(0, Math.ceil(hp))}/${MAX_HP}`;
-    const mins = Math.max(0, Math.floor(timeRemaining / 60));
-    const secs = Math.max(0, Math.floor(timeRemaining % 60));
-    this.timeText.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+    this.timeText.textContent = `${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
     this.hammerCount.textContent = `×${inventory.wallBreaker}`;
   }
 
@@ -49,22 +53,13 @@ export class HUD {
     div.textContent = text;
     div.style.color = color;
     this.toastContainer.appendChild(div);
-    const message: ToastMessage = {
-      text,
-      color,
-      expiresAt: performance.now() + durationMs,
-    };
-    this.toasts.push(message);
     setTimeout(
       () => {
         div.classList.add('fade');
       },
       Math.max(0, durationMs - 250),
     );
-    setTimeout(() => {
-      div.remove();
-      this.toasts.shift();
-    }, durationMs);
+    setTimeout(() => div.remove(), durationMs);
   }
 
   flash(color = '#ff8080'): void {

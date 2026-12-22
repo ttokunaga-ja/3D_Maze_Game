@@ -8,10 +8,8 @@ export interface Enemy {
   lastAttackTime: number;
   lastSeenPlayerPosition: THREE.Vector3 | null;
   hpBar: THREE.Sprite;
-  body: THREE.Mesh;
   bodyMat: THREE.MeshStandardMaterial;
   state: 'idle' | 'chasing';
-  bobPhase: number;
 }
 
 const ENEMY_SIZE = BLOCK_SIZE * 0.55;
@@ -125,10 +123,8 @@ export function createEnemy(position: THREE.Vector3): Enemy {
     lastAttackTime: 0,
     lastSeenPlayerPosition: null,
     hpBar,
-    body,
     bodyMat,
     state: 'idle',
-    bobPhase: Math.random() * Math.PI * 2,
   };
 }
 

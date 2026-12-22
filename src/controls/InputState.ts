@@ -5,6 +5,8 @@ export class InputState {
   constructor() {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    // フォーカスを失うと keyup が届かず、押しっぱなしになるため。
+    window.addEventListener('blur', () => this.pressed.clear());
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
@@ -44,10 +46,5 @@ export class InputState {
 
   isPressed(key: 'w' | 'a' | 's' | 'd'): boolean {
     return this.pressed.has(key);
-  }
-
-  dispose(): void {
-    window.removeEventListener('keydown', this.onKeyDown);
-    window.removeEventListener('keyup', this.onKeyUp);
   }
 }
