@@ -5,7 +5,6 @@ export interface Robot {
   group: THREE.Group;
   leftLeg: THREE.Mesh;
   rightLeg: THREE.Mesh;
-  torchLight: THREE.SpotLight;
 }
 
 export function createRobot(): Robot {
@@ -73,12 +72,6 @@ export function createRobot(): Robot {
   torch.rotation.x = Math.PI / 2;
   arm2.add(torch);
 
-  const torchLight = new THREE.SpotLight(0xffd0a0, 1.2, BLOCK_SIZE * 6, Math.PI / 5, 0.4, 1);
-  torchLight.position.set(0, 0, -10);
-  torchLight.target.position.set(0, 0, -200);
-  arm2.add(torchLight);
-  arm2.add(torchLight.target);
-
   const legGeom = new THREE.BoxGeometry(6, 15, 10);
   const leftLeg = new THREE.Mesh(legGeom, legMat);
   leftLeg.position.set(-4, -26, 0);
@@ -90,7 +83,7 @@ export function createRobot(): Robot {
   group.scale.setScalar(scale);
   group.position.y = PLAYER_EYE_Y;
 
-  return { group, leftLeg, rightLeg, torchLight };
+  return { group, leftLeg, rightLeg };
 }
 
 export function animateLegs(robot: Robot, walking: boolean, elapsed: number): void {

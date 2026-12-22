@@ -8,7 +8,7 @@ Three.js + TypeScript + Vite で実装した 3D 迷路探索ゲームです。Cl
 - **ミニマップ**: 視界範囲が自動で探索済み化、敵・アイテム位置も表示
 - **アイテム 3 種**: 壁破壊ハンマー（能動）、HP 回復ポーション、時間延長砂時計（取得で自動効果）
 - **敵 AI**: 視線が通れば追跡、壁越しは最後に見た位置へ向かう。頭上に HP バー表示
-- **InstancedMesh による描画最適化**: 迷路全体を数 draw call で描画
+- **ブロック表示と軽量描画の両立**: 見えない壁面を省き、連続する面を結合。細かいブロックは繰り返しテクスチャで描くため、見た目を細かくしても三角形は増えない
 
 ## 操作方法
 
@@ -37,6 +37,7 @@ nvm use            # Node 26
 npm install
 npm run dev        # ローカル開発（HMR）
 npm run typecheck  # TypeScript 型チェック
+npm test           # 迷路生成と壁メッシュのテスト
 npm run build      # 本番ビルド → dist/
 npm run preview    # 本番ビルドのローカル確認
 ```
@@ -44,7 +45,7 @@ npm run preview    # 本番ビルドのローカル確認
 ## Cloudflare Workers
 
 `main` への push または `gh workflow run deploy.yml --ref main` で本番を更新します。
-GitHub Actions は Node.js 26 で `npm ci`、型検査、`npm run build` を実行し、
+GitHub Actions は Node.js 26 で `npm ci`、lint、型検査、テスト、`npm run build` を実行し、
 `cf deploy dist --dry-run` で検証した成果物を `cf deploy --prebuilt` で配信します。
 Worker は `3d-maze-game`、公開先は https://3dmazegame.takumi-tokunaga.com/ です。
 production 環境に `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` を設定します。
@@ -63,7 +64,7 @@ production 環境に `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` を設�
 │  ├─ types.ts
 │  ├─ maze/                # 迷路生成（部屋分割アルゴリズム）
 │  ├─ world/MapUtils.ts    # 座標変換と壁判定
-│  ├─ scene/               # Renderer / Lighting / MazeMeshBuilder
+│  ├─ scene/               # Renderer / Lighting / MazeView / 壁メッシュ / ブロック模様
 │  ├─ entities/            # Robot / Enemy / Item
 │  ├─ controls/            # InputState / PlayerController
 │  └─ ui/                  # HUD / Minimap

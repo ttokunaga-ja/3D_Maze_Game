@@ -1,7 +1,11 @@
 // 迷路サイズ
 export const MAP_SIZE = 65;
+// 1 マスの大きさ。当たり判定・AI・壁破壊の単位
 export const BLOCK_SIZE = 60;
 export const WALL_HEIGHT = BLOCK_SIZE * 1.6;
+// 見た目のブロックの大きさ。テクスチャで描くため、細かくしても三角形は増えない
+export const TILE_SIZE = BLOCK_SIZE / 5;
+export const TILES_PER_TEXTURE = 8;
 export const FLOOR_Y = -BLOCK_SIZE / 2;
 export const PLAYER_EYE_Y = FLOOR_Y + BLOCK_SIZE * 0.5;
 
@@ -24,8 +28,6 @@ export const ENEMY_DAMAGE_INTERVAL_MS = 1500;
 export const ATTACK_RANGE = BLOCK_SIZE * 1.6;
 export const BREAK_RANGE = BLOCK_SIZE * 1.4;
 export const ENEMY_INITIAL_HP = INITIAL_HP / 3;
-export const BLOCK_INITIAL_HP = INITIAL_HP / 3;
-export const BLOCK_DAMAGE = 100;
 
 // 敵 AI
 export const ENEMY_VIEW_RANGE = BLOCK_SIZE * 10;

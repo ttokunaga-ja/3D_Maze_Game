@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import {
   ATTACK_RANGE,
-  BLOCK_DAMAGE,
   BREAK_RANGE,
   CAMERA_DISTANCE,
   CAMERA_HEIGHT,
@@ -29,7 +28,7 @@ import { animateLegs, createRobot, type Robot } from './entities/Robot';
 import { createEnemy, setEnemyState, updateHpBar, type Enemy } from './entities/Enemy';
 import { createItem, updateItemAnimation, type ItemEntity } from './entities/Item';
 import { generateMaze, type MazeResult } from './maze/MazeGenerator';
-import { buildMazeMeshes, type MazeMeshHandle } from './scene/MazeMeshBuilder';
+import { MazeView } from './scene/MazeView';
 import { setupLights } from './scene/Lighting';
 import { createSceneContext, type SceneContext } from './scene/Renderer';
 import type { GameResult, Inventory, ItemKind } from './types';
@@ -51,17 +50,15 @@ const ITEM_SPAWN_TABLE: { kind: ItemKind; count: number }[] = [
 const ENEMY_COUNT = 5;
 
 const tmpVec = new THREE.Vector3();
-const tmpVec2 = new THREE.Vector3();
 
 export class Game {
   private ctx: SceneContext;
   private hud: HUD;
   private minimap: Minimap;
   private input: InputState;
-  private clock = new THREE.Clock();
 
   private maze!: MazeResult;
-  private mazeMesh!: MazeMeshHandle;
+  private mazeView!: MazeView;
   private robot!: Robot;
   private controller!: PlayerController;
 
@@ -73,7 +70,7 @@ export class Game {
   private timeRemaining = TIME_LIMIT_SECONDS;
   private finished = false;
 
-  private lastTimerTick = 0;
+  private lastTickMs = 0;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -100,167 +97,100 @@ export class Game {
     this.spawnMaze();
     this.spawnRobot();
     this.spawnEntities();
-    this.placeCameraBehindRobot(0);
-    this.lastTimerTick = performance.now();
-    this.tick();
+    this.updateCamera(1);
+    this.lastTickMs = performance.now();
+    requestAnimationFrame(this.tick);
   }
 
   private spawnMaze(): void {
     this.maze = generateMaze();
-    this.mazeMesh = buildMazeMeshes(this.ctx.scene, this.maze.map);
+    this.mazeView = new MazeView(this.ctx.scene, this.maze);
   }
 
   private spawnRobot(): void {
     this.robot = createRobot();
-    const start = this.maze.startArea.room;
-    const spawn =
-      this.findFloorCellIn(start.left, start.top, start.right, start.bottom) ??
-      this.findAnyFloorCell();
-    this.robot.group.position.set(cellToWorld(spawn.x), PLAYER_EYE_Y, cellToWorld(spawn.z));
+    const { x, z } = this.maze.startRoom;
+    this.robot.group.position.set(
+      cellToWorld(Math.floor((x[0] + x[1]) / 2)),
+      PLAYER_EYE_Y,
+      cellToWorld(Math.floor((z[0] + z[1]) / 2)),
+    );
     this.robot.group.rotation.y = 0;
     this.ctx.scene.add(this.robot.group);
 
-    this.controller = new PlayerController({
-      group: this.robot.group,
-      input: this.input,
-      map: this.maze.map,
-    });
-  }
-
-  private findFloorCellIn(
-    left: number,
-    top: number,
-    right: number,
-    bottom: number,
-  ): { x: number; z: number } | null {
-    const cx = Math.floor((left + right) / 2);
-    const cz = Math.floor((top + bottom) / 2);
-    if (cx >= 0 && cx < MAP_SIZE && cz >= 0 && cz < MAP_SIZE && this.maze.map[cx][cz] === 0) {
-      return { x: cx, z: cz };
-    }
-    for (let z = top; z < bottom; z++) {
-      for (let x = left; x < right; x++) {
-        if (x < 0 || x >= MAP_SIZE || z < 0 || z >= MAP_SIZE) continue;
-        if (this.maze.map[x][z] === 0) return { x, z };
-      }
-    }
-    return null;
-  }
-
-  private findAnyFloorCell(): { x: number; z: number } {
-    for (let z = 0; z < MAP_SIZE; z++) {
-      for (let x = 0; x < MAP_SIZE; x++) {
-        if (this.maze.map[x][z] === 0) return { x, z };
-      }
-    }
-    return { x: 0, z: 0 };
+    this.controller = new PlayerController(this.robot.group, this.input, this.maze.map);
   }
 
   private spawnEntities(): void {
-    const occupied = new Set<string>();
-    const startKey = `${Math.round((this.maze.startArea.room.left + this.maze.startArea.room.right) / 2)},${Math.round(
-      (this.maze.startArea.room.top + this.maze.startArea.room.bottom) / 2,
-    )}`;
-    occupied.add(startKey);
-
-    const isValidCell = (x: number, z: number): boolean => {
-      if (x < 0 || x >= MAP_SIZE || z < 0 || z >= MAP_SIZE) return false;
-      if (this.maze.map[x][z] !== 0) return false;
-      if (occupied.has(`${x},${z}`)) return false;
-      const inStart =
-        x >= this.maze.startArea.room.left &&
-        x < this.maze.startArea.room.right &&
-        z >= this.maze.startArea.room.top &&
-        z < this.maze.startArea.room.bottom;
-      const gx = this.maze.goal.x;
-      const gz = this.maze.goal.z;
-      const inGoal = x >= gx - 3 && x < gx + 3 && z >= gz - 3 && z < gz + 3;
-      return !inStart && !inGoal;
-    };
-
-    const pickCell = (): { x: number; z: number } | null => {
-      for (let attempts = 0; attempts < 1000; attempts++) {
-        const x = Math.floor(Math.random() * MAP_SIZE);
-        const z = Math.floor(Math.random() * MAP_SIZE);
-        if (isValidCell(x, z)) return { x, z };
+    const { map, startRoom } = this.maze;
+    const cells: { x: number; z: number }[] = [];
+    for (let x = 0; x < MAP_SIZE; x++) {
+      for (let z = 0; z < MAP_SIZE; z++) {
+        const inStart =
+          x >= startRoom.x[0] && x < startRoom.x[1] && z >= startRoom.z[0] && z < startRoom.z[1];
+        if (map[x][z] === 0 && !inStart) cells.push({ x, z });
       }
-      return null;
+    }
+    const takePosition = (): THREE.Vector3 => {
+      const [cell] = cells.splice(Math.floor(Math.random() * cells.length), 1);
+      return new THREE.Vector3(cellToWorld(cell.x), 0, cellToWorld(cell.z));
     };
 
     for (const { kind, count } of ITEM_SPAWN_TABLE) {
-      for (let i = 0; i < count; i++) {
-        const cell = pickCell();
-        if (!cell) break;
-        occupied.add(`${cell.x},${cell.z}`);
-        const pos = new THREE.Vector3(cellToWorld(cell.x), 0, cellToWorld(cell.z));
-        const item = createItem(kind, pos);
-        this.ctx.scene.add(item.group);
-        this.items.push(item);
-      }
+      for (let i = 0; i < count; i++) this.items.push(createItem(kind, takePosition()));
     }
-
-    for (let i = 0; i < ENEMY_COUNT; i++) {
-      const cell = pickCell();
-      if (!cell) break;
-      occupied.add(`${cell.x},${cell.z}`);
-      const pos = new THREE.Vector3(cellToWorld(cell.x), 0, cellToWorld(cell.z));
-      const enemy = createEnemy(pos);
-      this.ctx.scene.add(enemy.group);
-      this.enemies.push(enemy);
-    }
+    for (let i = 0; i < ENEMY_COUNT; i++) this.enemies.push(createEnemy(takePosition()));
+    for (const { group } of [...this.items, ...this.enemies]) this.ctx.scene.add(group);
   }
 
-  private tick = (): void => {
+  private tick = (nowMs: number): void => {
     if (this.finished) return;
     requestAnimationFrame(this.tick);
-    const dt = Math.min(this.clock.getDelta(), 0.1);
-    const elapsed = this.clock.elapsedTime;
+    const frameSeconds = Math.max(0, (nowMs - this.lastTickMs) / 1000);
+    this.lastTickMs = nowMs;
+    // 残り時間は実時間で減らし、移動量だけは処理落ち時に壁を飛び越えないよう制限する。
+    const dt = Math.min(frameSeconds, 0.1);
+    const elapsed = nowMs / 1000;
 
     this.controller.update(dt);
     animateLegs(this.robot, this.controller.isMoving, elapsed);
-    this.updateTimer();
+    this.updateTimer(frameSeconds);
     this.updateEnemies(dt);
     this.checkItemPickups();
     this.handleAction();
     this.checkGoal();
-    this.placeCameraBehindRobot(dt);
+    // 60fps で 1 フレームに 25% 近づく速さを、フレームレートによらず保つ。
+    this.updateCamera(1 - 0.75 ** (dt * 60));
 
     for (const it of this.items) updateItemAnimation(it, elapsed);
 
     this.hud.update(this.hp, this.timeRemaining, this.inventory);
     this.minimap.draw(this.maze.map, this.robot.group.position.x, this.robot.group.position.z, {
-      enemies: this.enemies.map((e) => ({ x: e.group.position.x, z: e.group.position.z })),
-      items: this.items.map((i) => ({ x: i.group.position.x, z: i.group.position.z })),
+      enemies: this.enemies,
+      items: this.items,
     });
 
     this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
   };
 
-  private updateTimer(): void {
-    const now = performance.now();
-    const elapsedSec = (now - this.lastTimerTick) / 1000;
-    this.timeRemaining -= elapsedSec;
-    this.lastTimerTick = now;
-    if (this.timeRemaining <= 0) {
-      this.timeRemaining = 0;
-      this.endGame('timeup');
-    }
+  private updateTimer(elapsedSeconds: number): void {
+    this.timeRemaining = Math.max(0, this.timeRemaining - elapsedSeconds);
+    if (this.timeRemaining === 0) this.endGame('timeup');
   }
 
-  private placeCameraBehindRobot(_dt: number): void {
-    const back = tmpVec.set(0, 0, 1).applyEuler(new THREE.Euler(0, this.robot.group.rotation.y, 0));
-    const desired = tmpVec2
-      .copy(this.robot.group.position)
-      .add(back.multiplyScalar(CAMERA_DISTANCE));
-    desired.y = this.robot.group.position.y + CAMERA_HEIGHT;
-    this.ctx.camera.position.lerp(desired, 0.25);
-    const lookAt = this.robot.group.position
-      .clone()
-      .add(
-        this.controller.getForwardDirection(new THREE.Vector3()).multiplyScalar(CAMERA_LOOK_AHEAD),
-      );
-    lookAt.y = this.robot.group.position.y + CAMERA_HEIGHT * 0.35;
-    this.ctx.camera.lookAt(lookAt);
+  /** follow: 目標位置へ近づく割合（1 で即座に移動） */
+  private updateCamera(follow: number): void {
+    const { camera } = this.ctx;
+    const { position } = this.robot.group;
+    const { forward } = this.controller;
+
+    const desired = tmpVec.copy(position).addScaledVector(forward, -CAMERA_DISTANCE);
+    desired.y += CAMERA_HEIGHT;
+    camera.position.lerp(desired, follow);
+
+    const lookAt = tmpVec.copy(position).addScaledVector(forward, CAMERA_LOOK_AHEAD);
+    lookAt.y += CAMERA_HEIGHT * 0.35;
+    camera.lookAt(lookAt);
   }
 
   private updateEnemies(dt: number): void {
@@ -310,9 +240,6 @@ export class Game {
           }
         }
       }
-
-      // HP bar faces camera and is updated.
-      enemy.hpBar.quaternion.copy(this.ctx.camera.quaternion);
 
       if (enemy.hp <= 0) {
         this.ctx.scene.remove(enemy.group);
@@ -380,15 +307,8 @@ export class Game {
     const wallCell = this.findWallInFront();
     if (wallCell) {
       if (this.inventory.wallBreaker > 0) {
-        const key = `${wallCell.x},${wallCell.z}`;
-        const hp = (this.mazeMesh.wallHP.get(key) ?? 0) - BLOCK_DAMAGE;
-        if (hp <= 0) {
-          this.maze.map[wallCell.x][wallCell.z] = 0;
-          this.mazeMesh.breakWall(wallCell.x, wallCell.z);
-          this.controller.setMap(this.maze.map);
-        } else {
-          this.mazeMesh.wallHP.set(key, hp);
-        }
+        this.maze.map[wallCell.x][wallCell.z] = 0;
+        this.mazeView.rebuildWalls();
         this.inventory.wallBreaker -= 1;
         this.hud.flash('rgba(160, 220, 255, 0.18)');
       } else {
@@ -403,7 +323,7 @@ export class Game {
 
   private findEnemyInFront(): Enemy | null {
     const player = this.robot.group.position;
-    const forward = this.controller.getForwardDirection(tmpVec);
+    const { forward } = this.controller;
     let best: Enemy | null = null;
     let bestDist = Infinity;
     for (const e of this.enemies) {
@@ -425,7 +345,7 @@ export class Game {
 
   private findWallInFront(): { x: number; z: number } | null {
     const player = this.robot.group.position;
-    const forward = this.controller.getForwardDirection(tmpVec);
+    const { forward } = this.controller;
     const steps = 6;
     const stepLen = BREAK_RANGE / steps;
     for (let i = 1; i <= steps; i++) {
@@ -451,12 +371,7 @@ export class Game {
 
   private checkGoal(): void {
     const p = this.robot.group.position;
-    const cx = worldToCell(p.x);
-    const cz = worldToCell(p.z);
-    if (cx < 0 || cx >= MAP_SIZE || cz < 0 || cz >= MAP_SIZE) return;
-    if (this.maze.map[cx][cz] === 2) {
-      this.endGame('win');
-    }
+    if (this.maze.map[worldToCell(p.x)][worldToCell(p.z)] === 2) this.endGame('win');
   }
 
   private endGame(result: GameResult): void {

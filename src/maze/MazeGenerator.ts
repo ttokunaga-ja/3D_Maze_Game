@@ -1,317 +1,117 @@
 import {
   MAP_SIZE,
-  MIN_ROOM_SIZE,
   MAX_ROOM_SIZE,
+  MIN_ROOM_SIZE,
   MIN_SPACE_BETWEEN_ROOM_AND_ROAD,
 } from '../config/constants';
 import type { MapCell, MapGrid } from '../types';
-import { Area } from './Area';
+
+type Axis = 'x' | 'z';
+type Range = [start: number, end: number];
+
+/** 軸ごとの範囲で表す矩形。部屋では end を含まない。 */
+export type Rect = Record<Axis, Range>;
 
 export interface MazeResult {
   map: MapGrid;
-  areas: Area[];
-  goal: { x: number; z: number };
-  startArea: Area;
+  startRoom: Rect;
+  goalRoom: Rect;
+}
+
+interface Section {
+  rect: Rect;
+  /** 残りの区画と接する分割線。最後の区画だけは持たない。 */
+  split: { axis: Axis; line: number } | null;
+}
+
+const MIN_SECTION_SIZE = MIN_ROOM_SIZE + MIN_SPACE_BETWEEN_ROOM_AND_ROAD;
+const ROAD_HALF_WIDTH = 2;
+
+const other = (axis: Axis): Axis => (axis === 'x' ? 'z' : 'x');
+const length = ([start, end]: Range): number => end - start;
+const area = (rect: Rect): number => length(rect.x) * length(rect.z);
+
+/** min 以上 max 以下の整数 */
+function randomInt(min: number, max: number): number {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+/** 大きい側を縦横交互に分割し続ける。隣り合う要素は必ず分割線を共有する。 */
+function splitSections(): Section[] {
+  const sections: Section[] = [];
+  let rest: Rect = { x: [0, MAP_SIZE - 1], z: [0, MAP_SIZE - 1] };
+  let axis: Axis = Math.random() < 0.5 ? 'x' : 'z';
+
+  while (length(rest[axis]) > MIN_SECTION_SIZE * 2) {
+    const [start, end] = rest[axis];
+    const line = randomInt(start + MIN_SECTION_SIZE, end - MIN_SECTION_SIZE);
+    const near: Rect = { ...rest, [axis]: [start, line] };
+    const far: Rect = { ...rest, [axis]: [line, end] };
+    const [small, large] = area(near) > area(far) ? [far, near] : [near, far];
+    sections.push({ rect: small, split: { axis, line } });
+    rest = large;
+    axis = other(axis);
+  }
+  sections.push({ rect: rest, split: null });
+  return sections;
+}
+
+function placeRoomSide([start, end]: Range): Range {
+  const min = start + MIN_SPACE_BETWEEN_ROOM_AND_ROAD;
+  const max = end - MIN_SPACE_BETWEEN_ROOM_AND_ROAD + 1;
+  const space = max - min;
+  const size =
+    space > MIN_ROOM_SIZE ? randomInt(MIN_ROOM_SIZE, Math.min(MAX_ROOM_SIZE, space)) : space;
+  const offset = randomInt(0, space - size);
+  return [min + offset, min + offset + size];
+}
+
+function fill(map: MapGrid, { x, z }: Rect, cell: MapCell): void {
+  for (let cx = x[0]; cx < x[1]; cx++) map[cx].fill(cell, z[0], z[1]);
+}
+
+const randomPosition = ([start, end]: Range): number => randomInt(start, end - 1);
+
+/** 部屋から分割線まで、center を中心とする道を掘る。 */
+function carveRoad(map: MapGrid, room: Rect, axis: Axis, line: number, center: number): void {
+  const [start, end] = room[axis];
+  const across: Range = [center - ROAD_HALF_WIDTH, center + ROAD_HALF_WIDTH + 1];
+  const along: Range = line < start ? [line, start] : [end, line];
+  fill(map, axis === 'x' ? { x: along, z: across } : { x: across, z: along }, 0);
+}
+
+/** 分割線の上を通って 2 本の道をつなぐ。 */
+function carveLine(map: MapGrid, axis: Axis, line: number, a: number, b: number): void {
+  const on: Range = [line, line + 1];
+  const across: Range = [Math.min(a, b), Math.max(a, b) + 1];
+  fill(map, axis === 'x' ? { x: on, z: across } : { x: across, z: on }, 0);
 }
 
 export function generateMaze(): MazeResult {
-  const width = MAP_SIZE;
-  const height = MAP_SIZE;
-  const map: MapGrid = Array.from({ length: width }, () =>
-    Array.from({ length: height }, () => 1 as MapCell),
-  );
-  const areas: Area[] = [];
+  const map: MapGrid = Array.from({ length: MAP_SIZE }, () => new Array<MapCell>(MAP_SIZE).fill(1));
+  const sections = splitSections();
+  const rooms = sections.map(({ rect }): Rect => ({
+    x: placeRoomSide(rect.x),
+    z: placeRoomSide(rect.z),
+  }));
+  for (const room of rooms) fill(map, room, 0);
 
-  const initFirstArea = (): void => {
-    const area = new Area();
-    area.section.setPoints(0, 0, width - 1, height - 1);
-    areas.push(area);
-  };
+  sections.forEach(({ split }, i) => {
+    if (!split) return;
+    const { axis, line } = split;
+    const center = randomPosition(rooms[i][other(axis)]);
+    carveRoad(map, rooms[i], axis, line, center);
 
-  const checkRectSize = (size: number): boolean => {
-    const min = (MIN_ROOM_SIZE + MIN_SPACE_BETWEEN_ROOM_AND_ROAD) * 2 + 1;
-    return size >= min;
-  };
-
-  const calculateDivideLine = (start: number, end: number): number => {
-    const min = start + (MIN_ROOM_SIZE + MIN_SPACE_BETWEEN_ROOM_AND_ROAD);
-    const max = end - (MIN_ROOM_SIZE + MIN_SPACE_BETWEEN_ROOM_AND_ROAD);
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  };
-
-  const drawBorder = (area: Area): void => {
-    for (let y = area.section.top; y <= area.section.bottom; y++) {
-      for (let x = area.section.left; x <= area.section.right; x++) {
-        if (
-          x === area.section.left ||
-          x === area.section.right ||
-          y === area.section.top ||
-          y === area.section.bottom
-        ) {
-          map[x][y] = 3;
-        }
-      }
+    // 次の区画へは必ず、その次の区画へは同じ分割線に接するときだけつなぐ（回り道になる）。
+    for (const j of [i + 1, i + 2]) {
+      if (!sections[j]?.rect[axis].includes(line)) continue;
+      const target = randomPosition(rooms[j][other(axis)]);
+      carveRoad(map, rooms[j], axis, line, target);
+      carveLine(map, axis, line, center, target);
     }
-  };
+  });
 
-  const divideHorizontally = (area: Area): Area | null => {
-    area.divideDirection = 'Horizontal';
-    if (!checkRectSize(area.section.height)) {
-      areas.push(area);
-      return null;
-    }
-    const divideLine = calculateDivideLine(area.section.top, area.section.bottom);
-    const child = new Area();
-    child.section.setPoints(area.section.left, divideLine, area.section.right, area.section.bottom);
-    area.section.bottom = divideLine;
-    return child;
-  };
-
-  const divideVertically = (area: Area): Area | null => {
-    area.divideDirection = 'Vertical';
-    if (!checkRectSize(area.section.width)) {
-      areas.push(area);
-      return null;
-    }
-    const divideLine = calculateDivideLine(area.section.left, area.section.right);
-    const child = new Area();
-    child.section.setPoints(divideLine, area.section.top, area.section.right, area.section.bottom);
-    area.section.right = divideLine;
-    return child;
-  };
-
-  const divideArea = (horizontal: boolean): void => {
-    const parent = areas.pop();
-    if (!parent) return;
-    const child = horizontal ? divideHorizontally(parent) : divideVertically(parent);
-    if (child) {
-      drawBorder(parent);
-      drawBorder(child);
-      if (parent.section.size > child.section.size) {
-        areas.push(child);
-        areas.push(parent);
-      } else {
-        areas.push(parent);
-        areas.push(child);
-      }
-      divideArea(!horizontal);
-    }
-  };
-
-  const adjustRoomSide = (
-    minPos: number,
-    maxPos: number,
-    cb: (newMin: number, newMax: number) => void,
-  ): void => {
-    if (minPos + MIN_ROOM_SIZE < maxPos) {
-      const maxRange = Math.min(minPos + MAX_ROOM_SIZE, maxPos);
-      const minRange = minPos + MIN_ROOM_SIZE;
-      const position = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
-      const diff = Math.floor(Math.random() * (maxPos - position - 1));
-      cb(minPos + diff, position + diff);
-    }
-  };
-
-  const createRoomInArea = (area: Area): void => {
-    let roomLeft = area.section.left + MIN_SPACE_BETWEEN_ROOM_AND_ROAD;
-    let roomRight = area.section.right - MIN_SPACE_BETWEEN_ROOM_AND_ROAD + 1;
-    let roomTop = area.section.top + MIN_SPACE_BETWEEN_ROOM_AND_ROAD;
-    let roomBottom = area.section.bottom - MIN_SPACE_BETWEEN_ROOM_AND_ROAD + 1;
-
-    let valid = false;
-    let attempts = 0;
-    while (!valid && attempts < 1000) {
-      adjustRoomSide(roomLeft, roomRight, (a, b) => {
-        roomLeft = a;
-        roomRight = b;
-      });
-      adjustRoomSide(roomTop, roomBottom, (a, b) => {
-        roomTop = a;
-        roomBottom = b;
-      });
-      const w = roomRight - roomLeft;
-      const h = roomBottom - roomTop;
-      if (w * h >= 10) valid = true;
-      attempts++;
-    }
-
-    if (!valid) return;
-    area.room.setPoints(roomLeft, roomTop, roomRight, roomBottom);
-    for (let y = roomTop; y < roomBottom; y++) {
-      for (let x = roomLeft; x < roomRight; x++) {
-        map[x][y] = 0;
-      }
-    }
-  };
-
-  const createRooms = (): void => {
-    for (const area of areas) createRoomInArea(area);
-  };
-
-  const createVerticalRoad = (parent: Area, child: Area, isGrandchild: boolean): void => {
-    const parentRoadLeft = parent.road?.left ?? 0;
-    const childRoadLeft = child.road?.left ?? 0;
-    const xStart =
-      isGrandchild && parent.road
-        ? parentRoadLeft
-        : Math.floor(Math.random() * (parent.room.right - parent.room.left) + parent.room.left);
-    const xEnd =
-      isGrandchild && child.road
-        ? childRoadLeft
-        : Math.floor(Math.random() * (child.room.right - child.room.left) + child.room.left);
-    const connectY =
-      parent.section.bottom === child.section.top ? child.section.top : parent.section.top;
-    const roadWidth = 5;
-
-    if (parent.section.top > child.section.top) {
-      parent.setRoad(
-        xStart - Math.floor(roadWidth / 2),
-        connectY,
-        xStart + Math.floor(roadWidth / 2) + 1,
-        parent.room.top,
-      );
-      child.setRoad(
-        xEnd - Math.floor(roadWidth / 2),
-        child.room.bottom,
-        xEnd + Math.floor(roadWidth / 2) + 1,
-        connectY,
-      );
-    } else {
-      parent.setRoad(
-        xStart - Math.floor(roadWidth / 2),
-        parent.room.bottom,
-        xStart + Math.floor(roadWidth / 2) + 1,
-        connectY,
-      );
-      child.setRoad(
-        xEnd - Math.floor(roadWidth / 2),
-        connectY,
-        xEnd + Math.floor(roadWidth / 2) + 1,
-        child.room.top,
-      );
-    }
-    drawRoadInArea(parent);
-    drawRoadInArea(child);
-    drawVerticalLine(xStart, xEnd, connectY);
-  };
-
-  const createHorizontalRoad = (parent: Area, child: Area, isGrandchild: boolean): void => {
-    const parentRoadTop = parent.road?.top ?? 0;
-    const childRoadTop = child.road?.top ?? 0;
-    const yStart =
-      isGrandchild && parent.road
-        ? parentRoadTop
-        : Math.floor(Math.random() * (parent.room.bottom - parent.room.top) + parent.room.top);
-    const yEnd =
-      isGrandchild && child.road
-        ? childRoadTop
-        : Math.floor(Math.random() * (child.room.bottom - child.room.top) + child.room.top);
-    let connectX =
-      parent.section.right === child.section.left ? child.section.left : parent.section.left;
-    const roadWidth = 5;
-
-    if (parent.section.left > child.section.left) {
-      parent.setRoad(
-        connectX,
-        yStart - Math.floor(roadWidth / 2),
-        parent.room.left,
-        yStart + Math.floor(roadWidth / 2) + 1,
-      );
-      child.setRoad(
-        child.room.right,
-        yEnd - Math.floor(roadWidth / 2),
-        connectX,
-        yEnd + Math.floor(roadWidth / 2) + 1,
-      );
-    } else {
-      connectX = child.section.left;
-      parent.setRoad(
-        parent.room.right,
-        yStart - Math.floor(roadWidth / 2),
-        connectX,
-        yStart + Math.floor(roadWidth / 2) + 1,
-      );
-      child.setRoad(
-        connectX,
-        yEnd - Math.floor(roadWidth / 2),
-        child.room.left,
-        yEnd + Math.floor(roadWidth / 2) + 1,
-      );
-    }
-    drawRoadInArea(parent);
-    drawRoadInArea(child);
-    drawHorizontalLine(yStart, yEnd, connectX);
-  };
-
-  const drawRoadInArea = (area: Area): void => {
-    if (!area.road || area.road.width === 0 || area.road.height === 0) return;
-    for (let y = 0; y < area.road.height; y++) {
-      for (let x = 0; x < area.road.width; x++) {
-        map[x + area.road.left][y + area.road.top] = 0;
-      }
-    }
-  };
-
-  const drawVerticalLine = (xStart: number, xEnd: number, y: number): void => {
-    for (let x = Math.min(xStart, xEnd); x <= Math.max(xStart, xEnd); x++) {
-      map[x][y] = 0;
-    }
-  };
-
-  const drawHorizontalLine = (yStart: number, yEnd: number, x: number): void => {
-    for (let y = Math.min(yStart, yEnd); y <= Math.max(yStart, yEnd); y++) {
-      map[x][y] = 0;
-    }
-  };
-
-  const createRoad = (parent: Area, child: Area, isGrandchild = false): void => {
-    if (
-      parent.section.bottom === child.section.top ||
-      parent.section.top === child.section.bottom
-    ) {
-      createVerticalRoad(parent, child, isGrandchild);
-    } else if (
-      parent.section.right === child.section.left ||
-      parent.section.left === child.section.right
-    ) {
-      createHorizontalRoad(parent, child, isGrandchild);
-    }
-  };
-
-  const connectRooms = (): void => {
-    for (let i = 0; i < areas.length - 1; i++) {
-      const parent = areas[i];
-      const child = areas[i + 1];
-      createRoad(parent, child);
-      if (i < areas.length - 2) {
-        const grand = areas[i + 2];
-        createRoad(parent, grand, true);
-      }
-    }
-  };
-
-  initFirstArea();
-  divideArea(Math.random() < 0.5);
-  createRooms();
-  connectRooms();
-
-  let goalArea: Area;
-  do {
-    goalArea = areas[Math.floor(Math.random() * areas.length)];
-  } while (goalArea === areas[0]);
-
-  const goalX = Math.round((goalArea.room.left + goalArea.room.right) / 2);
-  const goalZ = Math.round((goalArea.room.top + goalArea.room.bottom) / 2);
-  for (let y = goalArea.room.top; y < goalArea.room.bottom; y++) {
-    for (let x = goalArea.room.left; x < goalArea.room.right; x++) {
-      map[x][y] = 2;
-    }
-  }
-
-  return {
-    map,
-    areas,
-    goal: { x: goalX, z: goalZ },
-    startArea: areas[0],
-  };
+  const goalRoom = rooms[randomInt(1, rooms.length - 1)];
+  fill(map, goalRoom, 2);
+  return { map, startRoom: rooms[0], goalRoom };
 }

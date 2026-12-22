@@ -2,9 +2,13 @@ import { MAP_SIZE, MINIMAP_UPDATE_INTERVAL_MS, MINIMAP_VIEW_RANGE } from '../con
 import type { MapGrid } from '../types';
 import { worldToCell } from '../world/MapUtils';
 
+interface Marker {
+  group: { position: { x: number; z: number } };
+}
+
 export interface MinimapEntities {
-  enemies: { x: number; z: number }[];
-  items: { x: number; z: number }[];
+  enemies: Marker[];
+  items: Marker[];
 }
 
 export class Minimap {
@@ -12,6 +16,8 @@ export class Minimap {
   private ctx: CanvasRenderingContext2D;
   private explored: number[][];
   private lastUpdate = 0;
+  private playerX = NaN;
+  private playerZ = NaN;
   private scale: number;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -30,7 +36,64 @@ export class Minimap {
     const playerX = worldToCell(playerWorldX);
     const playerZ = worldToCell(playerWorldZ);
 
-    // 視界内を常時 explored 化
+    if (playerX !== this.playerX || playerZ !== this.playerZ) {
+      this.playerX = playerX;
+      this.playerZ = playerZ;
+      this.explore();
+    }
+
+    if (now - this.lastUpdate < MINIMAP_UPDATE_INTERVAL_MS) return;
+    this.lastUpdate = now;
+
+    const s = this.scale;
+    const ctx = this.ctx;
+    ctx.fillStyle = '#111';
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+    for (let y = 0; y < MAP_SIZE; y++) {
+      for (let x = 0; x < MAP_SIZE; x++) {
+        if (this.explored[x][y] !== 1) continue;
+        const v = map[x][y];
+        if (v === 1) ctx.fillStyle = '#555';
+        else if (v === 2) ctx.fillStyle = '#4cff70';
+        else ctx.fillStyle = '#aaa';
+        ctx.fillRect(x * s, y * s, s, s);
+      }
+    }
+
+    // enemies
+    ctx.fillStyle = '#ff5050';
+    for (const e of ents.enemies) {
+      const ex = worldToCell(e.group.position.x);
+      const ez = worldToCell(e.group.position.z);
+      if (!this.explored[ex][ez]) continue;
+      ctx.beginPath();
+      ctx.moveTo(ex * s + s / 2, ez * s - s);
+      ctx.lineTo(ex * s + s + 1, ez * s + s + 1);
+      ctx.lineTo(ex * s - 1, ez * s + s + 1);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // items
+    ctx.fillStyle = '#60c0ff';
+    for (const it of ents.items) {
+      const ix = worldToCell(it.group.position.x);
+      const iz = worldToCell(it.group.position.z);
+      if (!this.explored[ix][iz]) continue;
+      ctx.beginPath();
+      ctx.arc(ix * s + s / 2, iz * s + s / 2, s * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // player
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(playerX * s - 1, playerZ * s - 1, s + 2, s + 2);
+  }
+
+  /** 視界内のマスを探索済みにする。 */
+  private explore(): void {
+    const { playerX, playerZ } = this;
     for (
       let y = Math.max(0, playerZ - MINIMAP_VIEW_RANGE);
       y < Math.min(MAP_SIZE, playerZ + MINIMAP_VIEW_RANGE);
@@ -48,55 +111,5 @@ export class Minimap {
         }
       }
     }
-
-    if (now - this.lastUpdate < MINIMAP_UPDATE_INTERVAL_MS) return;
-    this.lastUpdate = now;
-
-    const s = this.scale;
-    const ctx = this.ctx;
-    ctx.fillStyle = '#111';
-    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
-
-    for (let y = 0; y < MAP_SIZE; y++) {
-      for (let x = 0; x < MAP_SIZE; x++) {
-        if (this.explored[x][y] !== 1) continue;
-        const v = map[x][y];
-        if (v === 1 || v === 3) ctx.fillStyle = '#555';
-        else if (v === 2) ctx.fillStyle = '#4cff70';
-        else ctx.fillStyle = '#aaa';
-        ctx.fillRect(x * s, y * s, s, s);
-      }
-    }
-
-    // enemies
-    ctx.fillStyle = '#ff5050';
-    for (const e of ents.enemies) {
-      const ex = worldToCell(e.x);
-      const ez = worldToCell(e.z);
-      if (ex < 0 || ex >= MAP_SIZE || ez < 0 || ez >= MAP_SIZE) continue;
-      if (!this.explored[ex][ez]) continue;
-      ctx.beginPath();
-      ctx.moveTo(ex * s + s / 2, ez * s - s);
-      ctx.lineTo(ex * s + s + 1, ez * s + s + 1);
-      ctx.lineTo(ex * s - 1, ez * s + s + 1);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // items
-    ctx.fillStyle = '#60c0ff';
-    for (const it of ents.items) {
-      const ix = worldToCell(it.x);
-      const iz = worldToCell(it.z);
-      if (ix < 0 || ix >= MAP_SIZE || iz < 0 || iz >= MAP_SIZE) continue;
-      if (!this.explored[ix][iz]) continue;
-      ctx.beginPath();
-      ctx.arc(ix * s + s / 2, iz * s + s / 2, s * 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // player
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(playerX * s - 1, playerZ * s - 1, s + 2, s + 2);
   }
 }
