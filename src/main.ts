@@ -5,12 +5,14 @@ import { Mining } from './game/mining';
 import { raycast } from './game/raycast';
 import { GameState } from './game/state';
 import { Player } from './game/player';
+import { WalkCycle } from './game/walkCycle';
+import { createFootsteps } from './audio/footsteps';
 import { bindControls } from './input/controls';
 import { createBlockMaterial } from './render/blockMaterial';
 import { loadBlockTextures } from './render/blockTextures';
 import { MazeView } from './render/mazeView';
 import { MiningOverlay } from './render/miningOverlay';
-import { WalkBob } from './render/walkBob';
+import { Hand } from './render/hand';
 import { createHud } from './ui/hud';
 import { createSettings } from './ui/settings';
 import { createSky } from './render/sky';
@@ -24,7 +26,9 @@ async function start() {
   camera.rotation.order = 'YXZ';
   const scene = new Scene();
   const sky = createSky();
-  scene.add(sky);
+  const hand = new Hand();
+  camera.add(hand);
+  scene.add(sky, camera);
   let viewport = canvas.getBoundingClientRect();
   function resize() {
     const width = game.clientWidth,
@@ -35,6 +39,7 @@ async function start() {
     // 縦持ちでは左右が狭くなり、曲がり角を見つけにくいので広げる。
     camera.fov = camera.aspect < 1 ? 85 : 70;
     camera.updateProjectionMatrix();
+    hand.layout(camera);
     viewport = canvas.getBoundingClientRect();
   }
   // iOS は回転直後の resize で古い寸法を返すことがあるため、要素の寸法変化を直接監視する。
@@ -60,8 +65,9 @@ async function start() {
   const mining = new Mining(maze.world, state);
   const overlay = new MiningOverlay(maze.world);
   scene.add(overlay);
-  const bob = new WalkBob();
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const walk = new WalkCycle();
+  const footstep = createFootsteps();
+  const settings = createSettings();
   const direction = new Vector3();
   const hitBuffer = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
   const controls = bindControls(
@@ -70,7 +76,7 @@ async function start() {
     game.querySelector('#stick')!,
     game.querySelector('#knob')!,
     game.querySelector('#hint')!,
-    createSettings(),
+    settings,
     () => mining.reset(),
   );
   let report: ((ms: number, rebuild: number, longest: number) => void) | undefined;
@@ -91,13 +97,10 @@ async function start() {
     const dt = Math.min(ms / 1000, MAX_DT);
     const { x: fromX, z: fromZ } = player;
     player.update(dt, controls.read());
-    bob.update(dt, reducedMotion.matches ? 0 : Math.hypot(player.x - fromX, player.z - fromZ));
+    walk.update(dt, Math.hypot(player.x - fromX, player.z - fromZ));
+    if (walk.landed && settings.footsteps) footstep(0.5);
     controls.resetLook();
-    camera.position.set(
-      player.x + Math.cos(player.yaw) * bob.x,
-      EYE_HEIGHT + bob.y,
-      player.z - Math.sin(player.yaw) * bob.x,
-    );
+    camera.position.set(player.x, EYE_HEIGHT, player.z);
     sky.position.copy(camera.position);
     camera.rotation.set(player.pitch, player.yaw, 0);
     const holding = controls.mining(now);
@@ -129,6 +132,7 @@ async function start() {
       if (gained.length) hud.notify(gained.join(' · '));
     }
     overlay.update(mining);
+    hand.update(dt, walk, state.activeTool, mining.progress > 0);
     view.cullByDistance(player.x, player.z);
     renderer.render(scene, camera);
     report?.(ms, view.latestRebuild, view.longestRebuild);
