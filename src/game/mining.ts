@@ -1,9 +1,9 @@
 import { Block, type BlockId, type BlockWorld } from './blocks';
-import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_HEIGHT, PLAYER_HEIGHT } from './config';
+import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_HEIGHT, MAP_SIZE, PLAYER_HEIGHT } from './config';
 import type { Inventory } from './inventory';
 import type { Hit } from './raycast';
 
-export const BASE_TIME = 5;
+export const BASE_TIME = 3;
 
 export interface Dig {
   items: BlockId[];
@@ -12,9 +12,12 @@ export interface Dig {
 
 export class Mining {
   progress = 0;
-  private x = -1;
-  private y = -1;
-  private z = -1;
+  /** 今掘ると壊れるブロックの、world.data での位置。 */
+  range: number[] = [];
+  /** range を作り直すたびに増える。 */
+  revision = 0;
+  private target = -1;
+  private direction = 0;
 
   constructor(
     private readonly world: BlockWorld,
@@ -26,33 +29,42 @@ export class Mining {
   }
 
   update(dt: number, holding: boolean, hit: Hit | null, lookX = 0, lookZ = 0): Dig | undefined {
-    if (!holding || !hit) {
+    this.aim(hit, lookX, lookZ);
+    if (!holding || !this.range.length) {
       this.progress = 0;
       return;
-    }
-    const { x, y, z, nx, nz } = hit;
-    const id = this.world.get(x, y, z);
-    if (id === Block.Border || id === Block.Air) {
-      this.progress = 0;
-      return;
-    }
-    if (x !== this.x || y !== this.y || z !== this.z) {
-      this.progress = 0;
-      this.x = x;
-      this.y = y;
-      this.z = z;
     }
     this.progress += (dt * this.inventory.multiplier) / BASE_TIME;
     if (this.progress < 1 - 1e-12) return;
-    this.progress = 0;
     this.inventory.consume();
-    const alongX = nx !== 0 || (nz === 0 && Math.abs(lookX) > Math.abs(lookZ));
-    const inward = (alongX ? -nx || Math.sign(lookX) : -nz || Math.sign(lookZ)) || 1;
+    const dig = this.remove();
+    this.aim(null, 0, 0);
+    return dig;
+  }
+
+  private aim(hit: Hit | null, lookX: number, lookZ: number) {
+    let target = -1,
+      direction = 0,
+      alongX = false,
+      inward = 1;
+    if (hit && this.world.get(hit.x, hit.y, hit.z) !== Block.Border) {
+      const { x, y, z, nx, nz } = hit;
+      alongX = nx !== 0 || (nz === 0 && Math.abs(lookX) > Math.abs(lookZ));
+      inward = (alongX ? -nx || Math.sign(lookX) : -nz || Math.sign(lookZ)) || 1;
+      target = (y * MAP_SIZE + z) * MAP_SIZE + x;
+      direction = alongX ? 2 * inward : inward;
+    }
+    if (target === this.target && direction === this.direction) return;
+    if (target !== this.target) this.progress = 0;
+    this.target = target;
+    this.direction = direction;
+    this.revision++;
+    this.range = [];
+    if (hit && target !== -1) this.collect(hit, alongX, inward);
+  }
+
+  private collect({ x, y, z }: Hit, alongX: boolean, inward: number) {
     const body = y < PLAYER_HEIGHT;
-    const result: Dig = {
-      items: [],
-      chunks: new Set(),
-    };
     for (let depth = -1; depth <= 4; depth++)
       for (let side = -3; side <= 3; side++)
         for (let by = 0; by < MAP_HEIGHT; by++) {
@@ -63,20 +75,31 @@ export class Mining {
           const bx = x + (alongX ? depth * inward : side);
           const bz = z + (alongX ? side : depth * inward);
           const block = this.world.get(bx, by, bz);
-          if (block === Block.Air || block === Block.Border) continue;
-          this.world.set(bx, by, bz, Block.Air);
-          const chunk = Math.floor(bx / CHUNK_SIZE) + Math.floor(bz / CHUNK_SIZE) * CHUNKS_PER_SIDE;
-          result.chunks.add(chunk);
-          const col = bx % CHUNK_SIZE;
-          const row = bz % CHUNK_SIZE;
-          if (col === 0 && bx > 0) result.chunks.add(chunk - 1);
-          if (col === CHUNK_SIZE - 1 && bx < CHUNK_SIZE * CHUNKS_PER_SIDE - 1)
-            result.chunks.add(chunk + 1);
-          if (row === 0 && bz > 0) result.chunks.add(chunk - CHUNKS_PER_SIDE);
-          if (row === CHUNK_SIZE - 1 && bz < CHUNK_SIZE * CHUNKS_PER_SIDE - 1)
-            result.chunks.add(chunk + CHUNKS_PER_SIDE);
-          if (block >= Block.PickStone) result.items.push(block);
+          if (block !== Block.Air && block !== Block.Border)
+            this.range.push((by * MAP_SIZE + bz) * MAP_SIZE + bx);
         }
-    return result;
+  }
+
+  private remove(): Dig {
+    const { data } = this.world;
+    const items: BlockId[] = [];
+    const chunks = new Set<number>();
+    for (const index of this.range) {
+      const block = data[index] as BlockId;
+      if (block >= Block.PickStone) items.push(block);
+      data[index] = Block.Air;
+      const x = index % MAP_SIZE;
+      const z = Math.floor(index / MAP_SIZE) % MAP_SIZE;
+      const chunk = Math.floor(x / CHUNK_SIZE) + Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE;
+      chunks.add(chunk);
+      // 区画の端を壊すと、隣の区画の面が現れる。外周は壊せないので範囲外にはならない。
+      const col = x % CHUNK_SIZE;
+      const row = z % CHUNK_SIZE;
+      if (col === 0) chunks.add(chunk - 1);
+      if (col === CHUNK_SIZE - 1) chunks.add(chunk + 1);
+      if (row === 0) chunks.add(chunk - CHUNKS_PER_SIDE);
+      if (row === CHUNK_SIZE - 1) chunks.add(chunk + CHUNKS_PER_SIDE);
+    }
+    return { items, chunks };
   }
 }

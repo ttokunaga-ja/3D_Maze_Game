@@ -10,6 +10,7 @@ import { createBlockMaterial } from './render/blockMaterial';
 import { loadBlockTextures } from './render/blockTextures';
 import { MazeView } from './render/mazeView';
 import { MiningOverlay } from './render/miningOverlay';
+import { WalkBob } from './render/walkBob';
 import { createHud } from './ui/hud';
 import { createSky } from './render/sky';
 import './styles.css';
@@ -54,8 +55,10 @@ async function start() {
   const state = new GameState();
   const hud = createHud(game, state);
   const mining = new Mining(maze.world, state.inventory);
-  const overlay = new MiningOverlay();
+  const overlay = new MiningOverlay(maze.world);
   scene.add(overlay);
+  const bob = new WalkBob();
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const direction = new Vector3();
   const hitBuffer = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
   const controls = bindControls(
@@ -82,9 +85,15 @@ async function start() {
     const ms = previous === undefined ? 0 : now - previous;
     previous = now;
     const dt = Math.min(ms / 1000, MAX_DT);
+    const { x: fromX, z: fromZ } = player;
     player.update(dt, controls.read());
+    bob.update(dt, reducedMotion.matches ? 0 : Math.hypot(player.x - fromX, player.z - fromZ));
     controls.resetLook();
-    camera.position.set(player.x, EYE_HEIGHT, player.z);
+    camera.position.set(
+      player.x + Math.cos(player.yaw) * bob.x,
+      EYE_HEIGHT + bob.y,
+      player.z - Math.sin(player.yaw) * bob.x,
+    );
     sky.position.copy(camera.position);
     camera.rotation.set(player.pitch, player.yaw, 0);
     const holding = controls.mining(now);
@@ -115,7 +124,7 @@ async function start() {
       hud.update();
       hud.obtained(dig.items);
     }
-    overlay.update(dig ? null : hit, mining.progress);
+    overlay.update(mining);
     view.cullByDistance(player.x, player.z);
     renderer.render(scene, camera);
     report?.(ms, view.latestRebuild, view.longestRebuild);

@@ -9,7 +9,6 @@ const movement = new Map([
 ]);
 const STICK_RADIUS = 36;
 const MOUSE_SENSITIVITY = 0.002;
-const TOUCH_SENSITIVITY = 0.004;
 
 export function bindControls(
   area: HTMLElement,
@@ -121,16 +120,15 @@ export function bindControls(
     if (event.pointerType === 'mouse' || lookPointer !== -1) return;
     hint.hidden = true;
     lookPointer = event.pointerId;
-    touch.start(event.clientX, event.clientY, performance.now());
+    touch.start(event.clientX, event.clientY, event.timeStamp);
     area.setPointerCapture(lookPointer);
   });
   area.addEventListener('pointermove', (event) => {
     if (event.pointerId !== lookPointer) return;
-    const { x, y } = touch;
-    if (touch.move(event.clientX, event.clientY, performance.now()) === 'look') {
-      input.yaw -= (event.clientX - x) * TOUCH_SENSITIVITY;
-      input.pitch -= (event.clientY - y) * TOUCH_SENSITIVITY;
-    }
+    touch.move(event.clientX, event.clientY, event.timeStamp);
+    const look = touch.takeLook();
+    input.yaw += look.yaw;
+    input.pitch += look.pitch;
   });
   for (const surface of [stick, area]) {
     surface.addEventListener('pointerup', endPointer);
