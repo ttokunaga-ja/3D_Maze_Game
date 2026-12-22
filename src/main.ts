@@ -1,11 +1,12 @@
-import { Color, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
-import { BACKGROUND, EYE_HEIGHT, FOG_DISTANCE, MAX_DT } from './game/config';
+import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { EYE_HEIGHT, FOG_DISTANCE, MAX_DT } from './game/config';
 import { generateMaze } from './game/maze';
 import { Player } from './game/player';
 import { bindControls } from './input/controls';
 import { createBlockMaterial } from './render/blockMaterial';
 import { loadBlockTextures } from './render/blockTextures';
 import { MazeView } from './render/mazeView';
+import { createSky } from './render/sky';
 import './styles.css';
 
 async function start() {
@@ -15,7 +16,8 @@ async function start() {
   const camera = new PerspectiveCamera(70, 1, 0.1, FOG_DISTANCE);
   camera.rotation.order = 'YXZ';
   const scene = new Scene();
-  scene.background = new Color(BACKGROUND);
+  const sky = createSky();
+  scene.add(sky);
   function resize() {
     const width = game.clientWidth,
       height = Math.max(1, game.clientHeight);
@@ -24,7 +26,8 @@ async function start() {
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
   }
-  window.addEventListener('resize', resize);
+  // iOS は回転直後の resize で古い寸法を返すことがあるため、要素の寸法変化を直接監視する。
+  new ResizeObserver(resize).observe(game);
   resize();
 
   const params = new URLSearchParams(location.search);
@@ -32,6 +35,7 @@ async function start() {
   const parsed = rawSeed === null ? NaN : Number(rawSeed);
   const seed =
     rawSeed?.trim() && Number.isFinite(parsed) ? parsed : Math.floor(Math.random() * 2 ** 32);
+  handleContextLoss(canvas, seed);
   const texture = await loadBlockTextures();
   const genStart = performance.now();
   const maze = generateMaze(seed);
@@ -48,11 +52,10 @@ async function start() {
     game.querySelector('#hint')!,
   );
   let report: ((ms: number) => void) | undefined;
-  if (params.has('stats')) {
-    void import('./debug/stats').then(({ createStats }) => {
-      report = createStats(renderer, meshStart - genStart, meshEnd - meshStart);
-    });
-  }
+  // 開発中は常に表示する。
+  void import('./debug/stats').then(({ createStats }) => {
+    report = createStats(renderer, meshStart - genStart, meshEnd - meshStart);
+  });
 
   let previous: number | undefined;
   document.addEventListener('visibilitychange', () => {
@@ -66,12 +69,27 @@ async function start() {
     player.update(Math.min(ms / 1000, MAX_DT), controls.read());
     controls.resetLook();
     camera.position.set(player.x, EYE_HEIGHT, player.z);
+    sky.position.copy(camera.position);
     camera.rotation.set(player.pitch, player.yaw, 0);
     view.cullByDistance(player.x, player.z);
     renderer.render(scene, camera);
     report?.(ms);
   }
   requestAnimationFrame(frame);
+}
+
+/** iOS はアプリの切り替えなどで描画を打ち切り、自動で戻らないことがある。 */
+function handleContextLoss(canvas: HTMLCanvasElement, seed: number) {
+  const resume = document.querySelector<HTMLButtonElement>('#resume')!;
+  canvas.addEventListener('webglcontextlost', () => {
+    resume.hidden = false;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    resume.hidden = true;
+  });
+  resume.addEventListener('click', () => {
+    location.replace(`?seed=${seed}`);
+  });
 }
 
 void start().catch((error) => {

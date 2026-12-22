@@ -52,6 +52,20 @@ canvas {
   bottom: 55%;
 }
 
+#resume {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  background: #111c;
+  color: white;
+  font: inherit;
+}
+
+#resume[hidden] {
+  display: none;
+}
+
 #stick,
 .touch {
   display: none;

@@ -22,7 +22,7 @@ pnpm build
 pnpm preview       # ビルド結果の確認
 ```
 
-URL に `?seed=7` を付けると同じ迷路を再現し、`?stats` を付けると fps や描画回数を表示します。
+URL に `?seed=7` を付けると同じ迷路を再現します。開発中は、左上に fps や描画回数を常に表示します。
 
 スマホの性能は、同じ Wi-Fi につないだ端末からビルド結果を開いて測ります。
 
@@ -30,7 +30,7 @@ URL に `?seed=7` を付けると同じ迷路を再現し、`?stats` を付け�
 pnpm build && pnpm preview --host
 ```
 
-表示された Network の URL に `/?seed=7&stats` を付けて開きます。
+表示された Network の URL に `/?seed=7` を付けて開きます。
 
 ## ライセンス
 

@@ -10,3 +10,4 @@ export const MAX_DT = 0.1;
 export const FOG_START = 40;
 export const FOG_DISTANCE = 90;
 export const BACKGROUND = 0x9aabb3;
+export const SKY = 0x3f7fc0;
