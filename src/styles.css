@@ -188,8 +188,11 @@ body {
   right: max(8px, env(safe-area-inset-right));
 }
 
+/* 下のミニマップと中心を揃える。 */
 #pause {
   top: max(8px, env(safe-area-inset-top));
+  right: calc(max(8px, env(safe-area-inset-right)) + 62px);
+  transform: translateX(50%);
 }
 
 #minimap {
@@ -280,6 +283,7 @@ body {
 .session-panel h1,
 .session-panel p {
   margin: 0 0 10px;
+  text-align: center;
 }
 
 .session-panel p,
@@ -290,6 +294,7 @@ body {
 .session-actions {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: 8px;
   margin-bottom: 12px;
 }
