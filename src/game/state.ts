@@ -15,11 +15,21 @@ export function inside(x: number, z: number, room: Rect) {
 export class GameState {
   status: 'ready' | 'playing' | 'paused' | 'won' | 'lost' = 'ready';
 
+  /** ゴール済み。以後は時間も勝敗も動かず、自由に歩ける。 */
+  cleared = false;
+
   update(dt: number, x: number, z: number, goal: Rect) {
-    if (this.status !== 'playing') return;
+    if (this.status !== 'playing' || this.cleared) return;
     this.remainingTime = Math.max(0, this.remainingTime - Math.min(dt, MAX_DT));
     if (this.hp <= 0 || this.remainingTime <= 0) this.status = 'lost';
-    else if (inside(x, z, goal)) this.status = 'won';
+    else if (inside(x, z, goal)) {
+      this.cleared = true;
+      this.status = 'won';
+    }
+  }
+
+  pause() {
+    this.status = this.cleared ? 'won' : 'paused';
   }
 
   readonly maxHP = 400;

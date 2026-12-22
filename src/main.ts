@@ -146,7 +146,7 @@ async function start() {
 
   function pause() {
     if (!playing() && !requesting) return;
-    session.state.status = 'paused';
+    session.state.pause();
     suspend();
   }
 
@@ -195,9 +195,10 @@ async function start() {
   }
 
   play.addEventListener('click', beginFromButton);
-  // 一時停止中は、枠の外を押しても再開する。
+  // 枠の外を押すと、一時停止中は再開し、ゴール後は自由に歩き回れる。
   overlay.addEventListener('click', (event) => {
-    if (event.target === overlay && session.state.status === 'paused') beginFromButton();
+    const { status, cleared } = session.state;
+    if (event.target === overlay && (status === 'paused' || cleared)) beginFromButton();
   });
   retry.addEventListener('click', () => restart(session.seed));
   fresh.addEventListener('click', () =>
@@ -283,7 +284,10 @@ async function start() {
         hurtEdge.style.opacity = String(session.hurt / 0.32);
       }
       state.update(dt, player.x, player.z, maze.goalRoom);
-      if (!playing()) suspend();
+      if (!playing()) {
+        if (state.cleared) enemies.units.length = 0;
+        suspend();
+      }
       session.mapDelay -= dt;
       if (session.mapDelay <= 0) updateMap();
       else maps.drawMini(player, maze.goalRoom);

@@ -21,7 +21,17 @@ export class Exploration {
     };
     for (let i = 0; i < RAYS; i++) {
       const angle = (i * 2 * Math.PI) / RAYS;
-      raycast(world, x, EYE_HEIGHT, z, Math.cos(angle), 0, Math.sin(angle), this.hit, RANGE, seen);
+      const dx = Math.cos(angle);
+      const dz = Math.sin(angle);
+      const hit = raycast(world, x, EYE_HEIGHT, z, dx, 0, dz, this.hit, RANGE, seen);
+      if (!hit) continue;
+      // 壁の面と通路は同じ升に入ることが多いので、2 升奥までを壁として残す。
+      for (let depth = 1; depth <= 2 * CELL; depth++) {
+        const bx = Math.floor(hit.x + 0.5 + dx * depth);
+        const bz = Math.floor(hit.z + 0.5 + dz * depth);
+        if (!world.isSolid(bx, hit.y, bz)) break;
+        seen(bx, bz, true);
+      }
     }
   }
 }
