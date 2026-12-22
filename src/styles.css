@@ -90,7 +90,7 @@ body {
   #stick {
     position: absolute;
     left: max(24px, env(safe-area-inset-left));
-    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 51px);
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px);
     display: grid;
     place-items: center;
     width: 116px;
@@ -149,9 +149,48 @@ body {
 .hud-tools {
   display: flex;
   gap: 3px;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 26px);
   left: 50%;
   transform: translateX(-50%);
+}
+
+.hud-health {
+  position: absolute;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(300px, 80%);
+  height: 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 2px solid #dfe9ea;
+  border-radius: 5px;
+  background: #111d;
+  pointer-events: none;
+}
+
+.hud-health div {
+  height: 100%;
+  background: #2f9e44;
+  transition: width 0.2s;
+}
+
+.hud-health .low {
+  background: #c77700;
+}
+
+.hud-health .danger {
+  background: #d6282f;
+}
+
+.hud-health span {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-shadow: 0 0 3px black;
 }
 
 .hud-slot {
@@ -182,17 +221,23 @@ body {
   opacity: 0.45;
 }
 
-#pause,
 #minimap {
   position: absolute;
   right: max(8px, env(safe-area-inset-right));
 }
 
 /* 下のミニマップと中心を揃える。 */
-#pause {
+#game-buttons {
+  position: absolute;
   top: max(8px, env(safe-area-inset-top));
   right: calc(max(8px, env(safe-area-inset-right)) + 62px);
+  display: flex;
+  gap: 12px;
   transform: translateX(50%);
+}
+
+#game-buttons[hidden] {
+  display: none;
 }
 
 #minimap {
@@ -271,6 +316,7 @@ body {
 }
 
 .session-panel {
+  position: relative;
   box-sizing: border-box;
   width: min(100%, 420px);
   margin: auto;
@@ -299,8 +345,7 @@ body {
   margin-bottom: 12px;
 }
 
-.session-actions button,
-#pause {
+.session-actions button {
   min-height: 44px;
   padding: 0 14px;
   border: 1px solid #95c4c5;
@@ -328,11 +373,50 @@ body {
   justify-self: end;
 }
 
-.sound {
-  display: flex;
-  align-items: center;
-  min-height: 32px;
-  gap: 6px;
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #95c4c5;
+  border-radius: 50%;
+  background: #203944;
+  color: white;
+  cursor: pointer;
+}
+
+.icon-button svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.icon-button .solid {
+  fill: currentcolor;
+  stroke: none;
+}
+
+.sound-toggle[aria-pressed='true'] .off,
+.sound-toggle[aria-pressed='false'] .on {
+  display: none;
+}
+
+.session-panel .sound-toggle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+/* 横画面では右側に地図があるので、左に置く。 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .session-panel .sound-toggle {
+    right: auto;
+    left: 10px;
+  }
 }
 
 @media (pointer: coarse) {

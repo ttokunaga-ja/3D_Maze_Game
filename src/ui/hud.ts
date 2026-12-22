@@ -4,6 +4,14 @@ import { toolIcons } from '../render/blockTextures';
 export function createHud(game: HTMLElement) {
   const status = document.createElement('div');
   status.className = 'hud-status';
+  const health = document.createElement('div');
+  health.className = 'hud-health';
+  health.setAttribute('role', 'meter');
+  health.setAttribute('aria-label', 'HP');
+  health.setAttribute('aria-valuemin', '0');
+  const fill = document.createElement('div');
+  const amount = document.createElement('span');
+  health.append(fill, amount);
   const tools = document.createElement('div');
   tools.className = 'hud-tools';
   const slots = TOOLS.map(({ name }, i) => {
@@ -20,7 +28,7 @@ export function createHud(game: HTMLElement) {
   toast.className = 'hud-toast';
   toast.setAttribute('role', 'status');
   toast.hidden = true;
-  game.append(status, tools, toast);
+  game.append(status, health, tools, toast);
   let timeout: number | undefined;
 
   let hp = -1;
@@ -31,10 +39,18 @@ export function createHud(game: HTMLElement) {
   return {
     update(state: GameState) {
       const time = Math.ceil(state.remainingTime);
-      if (hp !== state.hp || seconds !== time) {
-        hp = state.hp;
+      if (seconds !== time) {
         seconds = time;
-        status.textContent = `HP ${hp}/${state.maxHP} · 残り ${seconds}秒`;
+        status.textContent = `残り ${seconds}秒`;
+      }
+      if (hp !== state.hp) {
+        hp = state.hp;
+        const ratio = hp / state.maxHP;
+        fill.style.width = `${ratio * 100}%`;
+        fill.className = ratio > 0.5 ? '' : ratio > 0.25 ? 'low' : 'danger';
+        amount.textContent = `HP ${hp} / ${state.maxHP}`;
+        health.setAttribute('aria-valuemax', String(state.maxHP));
+        health.setAttribute('aria-valuenow', String(hp));
       }
       const tool = state.activeTool;
       for (let i = 0; i < slots.length; i++) {

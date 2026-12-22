@@ -62,6 +62,7 @@ async function start() {
   const retry = overlay.querySelector<HTMLButtonElement>('#retry')!;
   const fresh = overlay.querySelector<HTMLButtonElement>('#fresh')!;
   const pauseButton = document.querySelector<HTMLButtonElement>('#pause')!;
+  const gameButtons = document.querySelector<HTMLElement>('#game-buttons')!;
   const resume = document.querySelector<HTMLButtonElement>('#resume')!;
   const coarse = matchMedia('(pointer: coarse)');
   const playing = () => session.state.status === 'playing';
@@ -105,7 +106,7 @@ async function start() {
   function syncScreen() {
     const { status, hp, remainingTime } = session.state;
     overlay.hidden = playing();
-    pauseButton.hidden = !playing() || !coarse.matches;
+    gameButtons.hidden = !playing() || !coarse.matches;
     if (playing()) return;
     const result = status === 'won' || status === 'lost';
     title.textContent =

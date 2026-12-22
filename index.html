@@ -13,11 +13,40 @@
       <div id="hurt" aria-hidden="true"></div>
       <canvas id="minimap" aria-label="周辺の地図。押すと全体の地図を開く"></canvas>
       <p id="goal-distance"></p>
-      <button id="pause" type="button" hidden>一時停止</button>
+      <div id="game-buttons" hidden>
+        <button
+          class="icon-button sound-toggle"
+          type="button"
+          aria-label="足音"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="solid" d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+            <path class="off" d="m16 9.5 5 5m0-5-5 5" />
+          </svg></button
+        ><button id="pause" class="icon-button" type="button" aria-label="一時停止">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="solid" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" />
+          </svg>
+        </button>
+      </div>
     </main>
     <p id="error" role="alert" hidden></p>
     <section id="session-overlay" aria-labelledby="session-title" hidden>
       <div class="session-panel">
+        <button
+          class="icon-button sound-toggle"
+          type="button"
+          aria-label="足音"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="solid" d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" />
+            <path class="off" d="m16 9.5 5 5m0-5-5 5" />
+          </svg>
+        </button>
         <h1 id="session-title">3D 迷路</h1>
         <p id="session-message"></p>
         <canvas id="full-map" aria-label="見えた場所の全体の地図" hidden></canvas>
@@ -34,7 +63,6 @@
           <label for="sensitivity">視点の感度</label>
           <output id="sensitivity-value" for="sensitivity"></output>
           <input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1" />
-          <label class="sound"><input id="footsteps" type="checkbox" />足音</label>
         </div>
       </div>
     </section>

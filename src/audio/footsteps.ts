@@ -6,15 +6,14 @@ const VOLUME = 0.25;
  * 利用者がオンにするまで音の機能自体を起動しない。
  */
 export function createFootsteps() {
-  const toggle = document.querySelector<HTMLInputElement>('#footsteps')!;
-  // 再読み込みで前回の状態を復元するブラウザがある。
-  toggle.checked = false;
+  const toggles = document.querySelectorAll<HTMLButtonElement>('.sound-toggle');
+  let enabled = false;
   let context: AudioContext | undefined;
   let noise: AudioBuffer | undefined;
 
   // ブラウザは利用者の操作の中でしか音を許可しない。iOS は中断後にも再開が要る。
   function unlock() {
-    if (!toggle.checked) return;
+    if (!enabled) return;
     if (!context) {
       context = new AudioContext();
       noise = context.createBuffer(1, context.sampleRate * DURATION, context.sampleRate);
@@ -24,12 +23,17 @@ export function createFootsteps() {
     }
     if (context.state !== 'running') void context.resume().catch(() => {});
   }
-  toggle.addEventListener('change', unlock);
+  for (const toggle of toggles)
+    toggle.addEventListener('click', () => {
+      enabled = !enabled;
+      for (const button of toggles) button.setAttribute('aria-pressed', String(enabled));
+      unlock();
+    });
   window.addEventListener('pointerup', unlock);
   window.addEventListener('keydown', unlock);
 
   return () => {
-    if (!toggle.checked || !context || !noise || context.state !== 'running') return;
+    if (!enabled || !context || !noise || context.state !== 'running') return;
     const source = context.createBufferSource();
     source.buffer = noise;
     // 毎回少し変え、同じ音の繰り返しに聞こえないようにする。
