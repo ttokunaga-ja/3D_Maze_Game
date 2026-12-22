@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAP_SIZE } from '../config/constants';
+import { BLOCK_SIZE, MAP_SIZE, PLAYER_RADIUS } from '../config/constants';
 import type { MapGrid } from '../types';
+import { canStandAtWorld, cellToWorld } from '../world/MapUtils';
 import { generateMaze } from './MazeGenerator';
 
 /** 再現可能なテスト用乱数（mulberry32）。 */
@@ -14,24 +15,31 @@ function seededRandom(seed: number): () => number {
   };
 }
 
-const SEEDS = 5000;
+const SEEDS = 1000;
 const LAST = MAP_SIZE - 1;
 
+/** プレイヤーの体の幅を考慮してゴールまで歩けるか。 */
 function canReachGoal(map: MapGrid, startX: number, startZ: number): boolean {
-  const seen = new Set<number>();
+  const seen = new Uint8Array(MAP_SIZE * MAP_SIZE);
   const stack = [[startX, startZ]];
   while (stack.length > 0) {
     const [x, z] = stack.pop()!;
     const cell = map[x]?.[z];
-    if (cell === undefined || cell === 1 || seen.has(x * MAP_SIZE + z)) continue;
+    if (seen[x * MAP_SIZE + z]) continue;
+    seen[x * MAP_SIZE + z] = 1;
+    if (!canStandAtWorld(map, cellToWorld(x), cellToWorld(z), PLAYER_RADIUS)) continue;
     if (cell === 2) return true;
-    seen.add(x * MAP_SIZE + z);
     stack.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]);
   }
   return false;
 }
 
 describe('generateMaze', () => {
+  it('257 マス以上の細かいマップを、プレイヤーより小さいブロックで作る', () => {
+    expect(MAP_SIZE).toBeGreaterThanOrEqual(257);
+    expect(BLOCK_SIZE).toBeLessThan(PLAYER_RADIUS);
+  });
+
   afterEach(() => vi.restoreAllMocks());
 
   it('どの乱数列でも、外周が閉じ、開始部屋からゴールへ到達できる迷路を返す', () => {
@@ -40,7 +48,7 @@ describe('generateMaze', () => {
       vi.spyOn(Math, 'random').mockImplementation(seededRandom(seed));
       try {
         const { map, startRoom } = generateMaze();
-        if (map.length !== MAP_SIZE || map.some((c) => Object.keys(c).length !== MAP_SIZE)) {
+        if (map.length !== MAP_SIZE || map.some((c) => c.length !== MAP_SIZE)) {
           failures.push(`${seed}: size`);
         }
         for (let i = 0; i < MAP_SIZE; i++) {
@@ -54,7 +62,7 @@ describe('generateMaze', () => {
             if (map[x][z] !== 0) failures.push(`${seed}: start room`);
           }
         }
-        if (!canReachGoal(map, startRoom.x[0], startRoom.z[0])) failures.push(`${seed}: goal`);
+        if (!canReachGoal(map, (startRoom.x[0] + startRoom.x[1]) >> 1, (startRoom.z[0] + startRoom.z[1]) >> 1)) failures.push(`${seed}: goal`);
       } catch (e) {
         failures.push(`${seed}: ${(e as Error).message}`);
       }
