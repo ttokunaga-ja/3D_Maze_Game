@@ -15,9 +15,10 @@ export function bindControls(
   canvas: HTMLCanvasElement,
   stick: HTMLElement,
   knob: HTMLElement,
-  hint: HTMLElement,
   settings: { sensitivity: number },
   releaseMining: () => void,
+  playing: () => boolean,
+  attack: (x?: number, y?: number) => boolean,
 ) {
   const input: PlayerInput = { strafe: 0, forward: 0, yaw: 0, pitch: 0 };
   const touch = new TouchGesture();
@@ -62,6 +63,12 @@ export function bindControls(
     }
     if (event.pointerId === lookPointer) {
       lookPointer = -1;
+      if (
+        event.type === 'pointerup' &&
+        playing() &&
+        touch.isTap(event.clientX, event.clientY, event.timeStamp)
+      )
+        attack(event.clientX, event.clientY);
       touch.clear();
       releaseMining();
     }
@@ -69,20 +76,20 @@ export function bindControls(
 
   window.addEventListener('keydown', (event) => {
     const key = movement.get(event.code);
-    if (key === undefined || event.ctrlKey || event.altKey || event.metaKey || document.hidden)
-      return;
+    if (key === undefined || event.ctrlKey || event.altKey || event.metaKey || !playing()) return;
     keys |= key;
-    hint.hidden = true;
   });
   window.addEventListener('keyup', (event) => {
     keys &= ~(movement.get(event.code) ?? 0);
   });
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button === 0) {
-      hint.hidden = true;
-      if (document.pointerLockElement === canvas) mouseHeld = true;
-      else void canvas.requestPointerLock()?.catch(() => {});
-    }
+    if (
+      playing() &&
+      event.pointerType === 'mouse' &&
+      event.button === 0 &&
+      document.pointerLockElement === canvas
+    )
+      mouseHeld = !attack();
   });
   window.addEventListener('pointerup', (event) => {
     if (event.pointerType === 'mouse' && event.button === 0 && mouseHeld) {
@@ -92,7 +99,7 @@ export function bindControls(
   });
   window.addEventListener('pointercancel', clear);
   document.addEventListener('mousemove', (event) => {
-    if (document.pointerLockElement !== canvas) return;
+    if (!playing() || document.pointerLockElement !== canvas) return;
     input.yaw -= event.movementX * MOUSE_SENSITIVITY * settings.sensitivity;
     input.pitch -= event.movementY * MOUSE_SENSITIVITY * settings.sensitivity;
   });
@@ -103,10 +110,9 @@ export function bindControls(
   document.addEventListener('visibilitychange', clear);
 
   stick.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse') return;
+    if (!playing() || event.pointerType === 'mouse') return;
     event.stopPropagation();
     if (movePointer !== -1) return;
-    hint.hidden = true;
     movePointer = event.pointerId;
     const rect = stick.getBoundingClientRect();
     centerX = rect.left + rect.width / 2;
@@ -118,8 +124,13 @@ export function bindControls(
     if (event.pointerId === movePointer) moveStick(event);
   });
   area.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' || lookPointer !== -1) return;
-    hint.hidden = true;
+    if (
+      !playing() ||
+      event.target !== canvas ||
+      event.pointerType === 'mouse' ||
+      lookPointer !== -1
+    )
+      return;
     lookPointer = event.pointerId;
     touch.start(event.clientX, event.clientY, event.timeStamp);
     area.setPointerCapture(lookPointer);
@@ -138,6 +149,7 @@ export function bindControls(
   area.addEventListener('contextmenu', (event) => event.preventDefault());
 
   return {
+    clear,
     touch,
     mining(now: number) {
       return mouseHeld || touch.update(now) === 'mine';

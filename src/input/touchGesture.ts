@@ -45,6 +45,10 @@ export class TouchGesture {
     return { yaw, pitch };
   }
 
+  isTap(x: number, y: number, now: number) {
+    return this.update(now) === 'pending' && (x - this.startX) ** 2 + (y - this.startY) ** 2 <= 100;
+  }
+
   clear() {
     this.mode = 'idle';
     this.yaw = this.pitch = 0;

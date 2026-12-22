@@ -21,6 +21,8 @@ export function raycast(
   dy: number,
   dz: number,
   out: Hit = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 },
+  maxDistance = REACH,
+  visit?: (x: number, z: number, solid: boolean) => void,
 ): Hit | null {
   const length = Math.hypot(dx, dy, dz);
   if (!length) return null;
@@ -40,8 +42,10 @@ export function raycast(
     nx = 0,
     ny = 0,
     nz = 0;
-  while (y >= 0 && y < MAP_HEIGHT && distance * length <= REACH) {
-    if (world.isSolid(x, y, z)) {
+  while (y >= 0 && y < MAP_HEIGHT && distance * length <= maxDistance) {
+    const solid = world.isSolid(x, y, z);
+    visit?.(x, z, solid);
+    if (solid) {
       out.x = x;
       out.y = y;
       out.z = z;

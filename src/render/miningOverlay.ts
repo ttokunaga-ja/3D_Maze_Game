@@ -118,6 +118,10 @@ export class MiningOverlay extends Group {
     this.add(this.cracks, this.outline);
   }
 
+  disposeTextures() {
+    for (const texture of this.surfaces) texture.dispose();
+  }
+
   update(mining: Mining) {
     this.visible = mining.range.length > 0;
     if (!this.visible) return;

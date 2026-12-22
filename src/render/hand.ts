@@ -1,34 +1,11 @@
-import {
-  BoxGeometry,
-  BufferAttribute,
-  Color,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  type PerspectiveCamera,
-} from 'three';
+import { Group, Mesh, MeshBasicMaterial, type PerspectiveCamera } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { box } from './box';
 import type { WalkCycle } from '../game/walkCycle';
 
 // 壁に埋まらないよう、体の半径より十分手前に置く。
 const DISTANCE = 0.6;
 const SWINGS_PER_SECOND = 3;
-// BoxGeometry の面の順（右、左、上、下、手前、奥）
-const shades = [0.72, 0.6, 1, 0.45, 0.86, 0.6];
-
-function box(size: [number, number, number], at: [number, number, number], hex: number, tilt = 0) {
-  const geometry = new BoxGeometry(...size);
-  const colors = new Float32Array(72);
-  const color = new Color();
-  for (let i = 0; i < 24; i++)
-    color
-      .set(hex)
-      .multiplyScalar(shades[Math.floor(i / 4)])
-      .toArray(colors, i * 3);
-  geometry.setAttribute('color', new BufferAttribute(colors, 3));
-  return geometry.rotateZ(tilt).translate(...at);
-}
-
 function pickaxe(metal: number) {
   return mergeGeometries([
     box([0.028, 0.34, 0.028], [0, 0.12, 0], 0x9a6a3a),
@@ -64,6 +41,10 @@ export class Hand extends Group {
     });
     this.pose.add(arm, ...this.tools);
     this.add(this.pose);
+  }
+
+  strike() {
+    this.swing = Number.EPSILON;
   }
 
   layout(camera: PerspectiveCamera) {

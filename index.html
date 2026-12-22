@@ -10,25 +10,32 @@
       <canvas aria-label="3D 迷路"></canvas>
       <div class="crosshair" aria-hidden="true"></div>
       <div id="stick" aria-hidden="true"><div id="knob"></div></div>
-      <p id="hint">
-        <span class="desktop"
-          ><span>WASD で移動</span><span>クリックで視点操作</span
-          ><span>左ボタン長押しで採掘</span></span
-        >
-        <span class="touch"
-          ><span>左スティックで移動</span><span>ドラッグで視点操作</span
-          ><span>長押しで採掘</span></span
-        >
-      </p>
-      <p id="error" role="alert" hidden></p>
+      <div id="hurt" aria-hidden="true"></div>
+      <canvas id="minimap" width="104" height="104" aria-label="探索済みの地図"></canvas>
+      <button id="pause" type="button" hidden>一時停止</button>
     </main>
-    <details id="settings">
-      <summary>設定</summary>
-      <label for="sensitivity">視点の感度</label>
-      <output id="sensitivity-value" for="sensitivity"></output>
-      <input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1" />
-      <label><input id="footsteps" type="checkbox" />足音</label>
-    </details>
+    <p id="error" role="alert" hidden></p>
+    <section id="session-overlay" aria-labelledby="session-title" hidden>
+      <div class="session-panel">
+        <h1 id="session-title">3D 迷路</h1>
+        <p id="session-message"></p>
+        <div class="session-actions">
+          <button id="play" type="button">開始</button>
+          <button id="retry" type="button" hidden>同じ迷路</button>
+          <button id="fresh" type="button" hidden>新しい迷路</button>
+        </div>
+        <p class="desktop">
+          WASD で移動、マウスで視点操作。左クリックで攻撃、長押しで採掘。Esc で一時停止。
+        </p>
+        <p class="touch">左スティックで移動、ドラッグで視点操作。タップで攻撃、長押しで採掘。</p>
+        <div class="session-settings">
+          <label for="sensitivity">視点の感度</label>
+          <output id="sensitivity-value" for="sensitivity"></output>
+          <input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1" />
+          <label class="sound"><input id="footsteps" type="checkbox" />足音</label>
+        </div>
+      </div>
+    </section>
     <button id="resume" type="button" hidden>描画が中断されました。タップで再開</button>
     <script type="module" src="/src/main.ts"></script>
   </body>

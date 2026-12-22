@@ -1,12 +1,18 @@
 import type { WebGLRenderer } from 'three';
 
-export function createStats(renderer: WebGLRenderer, generation: number, meshing: number) {
+export function createStats(renderer: WebGLRenderer) {
   const overlay = document.createElement('pre');
   overlay.className = 'stats';
   document.body.append(overlay);
   const frames: number[] = [];
   let elapsed = 0;
-  return (ms: number, rebuild: number, longestRebuild: number) => {
+  return (
+    ms: number,
+    rebuild: number,
+    longestRebuild: number,
+    generation: number,
+    meshing: number,
+  ) => {
     if (ms <= 0) return;
     elapsed += ms;
     frames.push(ms);

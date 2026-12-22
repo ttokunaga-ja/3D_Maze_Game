@@ -1,3 +1,5 @@
+import { MAX_DT } from './config';
+import type { Rect } from './maze';
 import { Block, type BlockId } from './blocks';
 
 /** 性能の良い順。残り回数のある先頭の道具が自動で使われる。 */
@@ -6,7 +8,20 @@ export const TOOLS = [
   { block: Block.PickIron, name: '鉄のツルハシ', multiplier: 6, uses: 15 },
 ];
 
+export function inside(x: number, z: number, room: Rect) {
+  return x >= room.x && x < room.x + room.w && z >= room.z && z < room.z + room.d;
+}
+
 export class GameState {
+  status: 'ready' | 'playing' | 'paused' | 'won' | 'lost' = 'ready';
+
+  update(dt: number, x: number, z: number, goal: Rect) {
+    if (this.status !== 'playing') return;
+    this.remainingTime = Math.max(0, this.remainingTime - Math.min(dt, MAX_DT));
+    if (this.hp <= 0 || this.remainingTime <= 0) this.status = 'lost';
+    else if (inside(x, z, goal)) this.status = 'won';
+  }
+
   readonly maxHP = 400;
   hp = 300;
   remainingTime = 360;

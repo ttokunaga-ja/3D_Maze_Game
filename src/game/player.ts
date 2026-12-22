@@ -22,6 +22,16 @@ export function collides(world: BlockWorld, x: number, z: number): boolean {
   return false;
 }
 
+export function slide(world: BlockWorld, body: { x: number; z: number }, dx: number, dz: number) {
+  const steps = Math.ceil(Math.hypot(dx, dz) / 0.25);
+  dx /= steps || 1;
+  dz /= steps || 1;
+  for (let i = 0; i < steps; i++) {
+    if (dx && !collides(world, body.x + dx, body.z)) body.x += dx;
+    if (dz && !collides(world, body.x, body.z + dz)) body.z += dz;
+  }
+}
+
 export class Player {
   yaw = 0;
   pitch = 0;
@@ -39,12 +49,11 @@ export class Player {
     const sin = Math.sin(this.yaw),
       cos = Math.cos(this.yaw);
     const distance = (MOVE_SPEED * dt) / Math.max(1, Math.hypot(input.strafe, input.forward));
-    const steps = Math.max(1, Math.ceil(distance / 0.25));
-    const dx = ((input.strafe * cos - input.forward * sin) * distance) / steps;
-    const dz = ((-input.strafe * sin - input.forward * cos) * distance) / steps;
-    for (let i = 0; i < steps; i++) {
-      if (dx && !collides(this.world, this.x + dx, this.z)) this.x += dx;
-      if (dz && !collides(this.world, this.x, this.z + dz)) this.z += dz;
-    }
+    slide(
+      this.world,
+      this,
+      (input.strafe * cos - input.forward * sin) * distance,
+      (-input.strafe * sin - input.forward * cos) * distance,
+    );
   }
 }

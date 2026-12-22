@@ -38,3 +38,13 @@ test('採掘中の移動では視点が動かない', () => {
   gesture.move(60, 60, 260);
   expect(gesture.takeLook()).toEqual({ yaw: 0, pitch: 0 });
 });
+
+test('attack taps end before 250 ms and never leave a radius of 10 px', () => {
+  const gesture = new TouchGesture();
+  gesture.start(0, 0, 0);
+  expect(gesture.isTap(6, 8, 249)).toBe(true);
+  expect(gesture.isTap(0, 0, 250)).toBe(false);
+  gesture.start(0, 0, 300);
+  gesture.move(11, 0, 320);
+  expect(gesture.isTap(0, 0, 340)).toBe(false);
+});

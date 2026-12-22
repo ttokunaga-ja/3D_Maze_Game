@@ -1,9 +1,10 @@
 import { Block, BlockWorld, type BlockId } from './blocks';
 import { MAP_HEIGHT, MAP_SIZE } from './config';
 import { placeItems } from './items';
+import { placeEnemies } from './enemies';
 import { random } from './random';
 
-interface Rect {
+export interface Rect {
   x: number;
   z: number;
   w: number;
@@ -184,10 +185,12 @@ export function generateMaze(seed: number) {
     graph.map((edges) => edges.length),
     rng,
   );
-  const start = centers[startIndex];
+  const center = centers[startIndex];
+  const start = { x: center.x + 0.5, z: center.z + 0.5 };
   return {
     world,
-    start: { x: start.x + 0.5, z: start.z + 0.5 },
+    start,
+    enemies: placeEnemies(world, rooms, rooms[startIndex], start, rng),
     goalRoom: rooms[goalIndex],
     rooms,
   };

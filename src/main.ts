@@ -1,22 +1,17 @@
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { EYE_HEIGHT, FOG_DISTANCE, MAX_DT } from './game/config';
-import { generateMaze } from './game/maze';
-import { Mining } from './game/mining';
 import { raycast } from './game/raycast';
-import { GameState } from './game/state';
-import { Player } from './game/player';
-import { WalkCycle } from './game/walkCycle';
 import { createFootsteps } from './audio/footsteps';
 import { bindControls } from './input/controls';
-import { createBlockMaterial } from './render/blockMaterial';
 import { loadBlockTextures } from './render/blockTextures';
-import { MazeView } from './render/mazeView';
-import { MiningOverlay } from './render/miningOverlay';
-import { Hand } from './render/hand';
 import { createHud } from './ui/hud';
 import { createSettings } from './ui/settings';
 import { createSky } from './render/sky';
+import { createMinimap } from './ui/minimap';
+import { Session } from './session';
 import './styles.css';
+
+const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
 async function start() {
   const game = document.querySelector<HTMLElement>('#game')!;
@@ -26,9 +21,16 @@ async function start() {
   camera.rotation.order = 'YXZ';
   const scene = new Scene();
   const sky = createSky();
-  const hand = new Hand();
-  camera.add(hand);
   scene.add(sky, camera);
+  const rawSeed = new URLSearchParams(location.search).get('seed');
+  const parsed = Number(rawSeed);
+  const texture = await loadBlockTextures();
+  let session = new Session(
+    rawSeed?.trim() && Number.isFinite(parsed) ? parsed : randomSeed(),
+    scene,
+    camera,
+    texture,
+  );
   let viewport = canvas.getBoundingClientRect();
   function resize() {
     const width = game.clientWidth,
@@ -36,122 +38,250 @@ async function start() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
-    // 縦持ちでは左右が狭くなり、曲がり角を見つけにくいので広げる。
     camera.fov = camera.aspect < 1 ? 85 : 70;
     camera.updateProjectionMatrix();
-    hand.layout(camera);
+    session.hand.layout(camera);
     viewport = canvas.getBoundingClientRect();
   }
-  // iOS は回転直後の resize で古い寸法を返すことがあるため、要素の寸法変化を直接監視する。
+  // iOS は回転直後に古い寸法を返すことがある。
   new ResizeObserver(resize).observe(game);
   resize();
 
-  const params = new URLSearchParams(location.search);
-  const rawSeed = params.get('seed');
-  const parsed = rawSeed === null ? NaN : Number(rawSeed);
-  const seed =
-    rawSeed?.trim() && Number.isFinite(parsed) ? parsed : Math.floor(Math.random() * 2 ** 32);
-  handleContextLoss(canvas, seed);
-  const texture = await loadBlockTextures();
-  const genStart = performance.now();
-  const maze = generateMaze(seed);
-  const meshStart = performance.now();
-  const view = new MazeView(maze, createBlockMaterial(texture));
-  const meshEnd = performance.now();
-  scene.add(view);
-  const player = new Player(maze.world, maze.start.x, maze.start.z);
-  const state = new GameState();
-  const hud = createHud(game, state);
-  const mining = new Mining(maze.world, state);
-  const overlay = new MiningOverlay(maze.world);
-  scene.add(overlay);
-  const walk = new WalkCycle();
+  const hud = createHud(game);
+  const drawMap = createMinimap(document.querySelector('#minimap')!);
   const footstep = createFootsteps();
   const settings = createSettings();
+  const hurtEdge = document.querySelector<HTMLElement>('#hurt')!;
+  const overlay = document.querySelector<HTMLElement>('#session-overlay')!;
+  const title = overlay.querySelector('h1')!;
+  const message = overlay.querySelector<HTMLElement>('#session-message')!;
+  const play = overlay.querySelector<HTMLButtonElement>('#play')!;
+  const retry = overlay.querySelector<HTMLButtonElement>('#retry')!;
+  const fresh = overlay.querySelector<HTMLButtonElement>('#fresh')!;
+  const pauseButton = document.querySelector<HTMLButtonElement>('#pause')!;
+  const resume = document.querySelector<HTMLButtonElement>('#resume')!;
+  const coarse = matchMedia('(pointer: coarse)');
+  const playing = () => session.state.status === 'playing';
   const direction = new Vector3();
   const hitBuffer = { x: 0, y: 0, z: 0, nx: 0, ny: 0, nz: 0 };
+  let previous: number | undefined;
+  let requesting = false;
+
+  function aim(x?: number, y?: number) {
+    const px =
+      x === undefined
+        ? 0
+        : ((2 * (x - viewport.left)) / viewport.width - 1) / camera.projectionMatrix.elements[0];
+    const py =
+      y === undefined
+        ? 0
+        : (1 - (2 * (y - viewport.top)) / viewport.height) / camera.projectionMatrix.elements[5];
+    direction.set(px, py, -1).applyEuler(camera.rotation);
+  }
+
   const controls = bindControls(
     game,
     canvas,
     game.querySelector('#stick')!,
     game.querySelector('#knob')!,
-    game.querySelector('#hint')!,
     settings,
-    () => mining.reset(),
+    () => session.mining.reset(),
+    playing,
+    (x, y) => {
+      const { player, enemies, hand } = session;
+      player.update(0, controls.read());
+      controls.resetLook();
+      camera.rotation.set(player.pitch, player.yaw, 0);
+      aim(x, y);
+      const targeted = enemies.attack(player.x, player.z, direction.x, direction.y, direction.z);
+      if (enemies.hit) hand.strike();
+      return targeted;
+    },
   );
-  let report: ((ms: number, rebuild: number, longest: number) => void) | undefined;
-  // 開発中は常に表示する。
+
+  function syncScreen() {
+    const { status, hp, remainingTime } = session.state;
+    overlay.hidden = playing();
+    pauseButton.hidden = !playing() || !coarse.matches;
+    if (playing()) return;
+    const result = status === 'won' || status === 'lost';
+    title.textContent =
+      status === 'ready'
+        ? '3D 迷路'
+        : status === 'paused'
+          ? '一時停止'
+          : status === 'won'
+            ? 'ゴール到達'
+            : 'ゲーム終了';
+    message.textContent =
+      status === 'ready'
+        ? '制限時間内にゴールへ。'
+        : status === 'paused'
+          ? 'いつでも再開できます。'
+          : status === 'won'
+            ? `残り ${Math.ceil(remainingTime)}秒`
+            : hp === 0
+              ? 'HP がなくなりました。'
+              : '時間切れです。';
+    play.textContent = status === 'ready' ? '開始' : '再開';
+    play.hidden = result;
+    retry.hidden = fresh.hidden = !result;
+    (result ? retry : play).focus({ preventScroll: true });
+  }
+
+  function suspend() {
+    requesting = false;
+    controls.clear();
+    session.outline.update(session.mining);
+    previous = undefined;
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+    syncScreen();
+  }
+
+  function pause() {
+    if (!playing() && !requesting) return;
+    session.state.status = 'paused';
+    suspend();
+  }
+
+  function begin() {
+    requesting = false;
+    session.state.status = 'playing';
+    previous = undefined;
+    syncScreen();
+  }
+
+  function beginFromButton() {
+    if (coarse.matches || document.pointerLockElement === canvas) {
+      begin();
+      return;
+    }
+    if (requesting) return;
+    requesting = true;
+    try {
+      void canvas.requestPointerLock()?.catch(() => {
+        if (requesting) pause();
+      });
+    } catch {
+      pause();
+    }
+  }
+
+  function restart(seed: number) {
+    session.dispose();
+    session = new Session(seed, scene, camera, texture);
+    hud.clear();
+    hurtEdge.style.opacity = '';
+    syncScreen();
+    updateMap();
+    beginFromButton();
+  }
+
+  function updateMap() {
+    const { player, maze, exploration } = session;
+    exploration.scan(maze.world, player.x, player.z, maze.goalRoom);
+    drawMap(exploration, player.x, player.z, player.yaw, maze.goalRoom);
+    session.mapDelay = 0.2;
+  }
+
+  play.addEventListener('click', beginFromButton);
+  retry.addEventListener('click', () => restart(session.seed));
+  fresh.addEventListener('click', () =>
+    restart((session.seed + 1 + Math.floor(Math.random() * (2 ** 32 - 1))) >>> 0),
+  );
+  pauseButton.addEventListener('click', pause);
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) {
+      if (requesting && !document.hidden) begin();
+      else if (!playing()) document.exitPointerLock();
+    } else if (playing() && !coarse.matches) pause();
+  });
+  document.addEventListener('pointerlockerror', () => {
+    if (requesting) pause();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+  canvas.addEventListener('webglcontextlost', () => {
+    pause();
+    resume.hidden = false;
+    resume.focus();
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    resume.hidden = true;
+    syncScreen();
+  });
+  resume.addEventListener('click', () => location.replace(`?seed=${session.seed}`));
+  syncScreen();
+  updateMap();
+
+  let report: ReturnType<typeof import('./debug/stats').createStats> | undefined;
   void import('./debug/stats').then(({ createStats }) => {
-    report = createStats(renderer, meshStart - genStart, meshEnd - meshStart);
+    report = createStats(renderer);
   });
 
-  let previous: number | undefined;
-  document.addEventListener('visibilitychange', () => {
-    previous = undefined;
-  });
   function frame(now: number) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
     const ms = previous === undefined ? 0 : now - previous;
     previous = now;
     const dt = Math.min(ms / 1000, MAX_DT);
-    const { x: fromX, z: fromZ } = player;
-    player.update(dt, controls.read());
-    walk.update(dt, Math.hypot(player.x - fromX, player.z - fromZ));
-    if (walk.landed) footstep();
-    controls.resetLook();
+    const { player, maze, walk, mining, enemies, robots, hand, state, view, outline } = session;
+    if (playing()) {
+      const fromX = player.x,
+        fromZ = player.z;
+      player.update(dt, controls.read());
+      controls.resetLook();
+      walk.update(dt, Math.hypot(player.x - fromX, player.z - fromZ));
+      if (walk.landed) footstep();
+      camera.rotation.set(player.pitch, player.yaw, 0);
+      const holding = controls.mining(now);
+      const touch = controls.touch;
+      if (holding && touch.update(now) === 'mine') aim(touch.x, touch.y);
+      else aim();
+      const hit = raycast(
+        maze.world,
+        player.x,
+        EYE_HEIGHT,
+        player.z,
+        direction.x,
+        direction.y,
+        direction.z,
+        hitBuffer,
+      );
+      const editStart = performance.now();
+      const dig = mining.update(dt, holding, hit, direction.x, direction.z);
+      if (dig) {
+        view.rebuild(dig, editStart);
+        const gained = dig.items.map((item) => state.obtain(item));
+        if (gained.length) hud.notify(gained.join(' · '));
+      }
+      outline.update(mining);
+      hand.update(dt, walk, state.activeTool, mining.progress > 0);
+      const damage = enemies.update(dt, player.x, player.z);
+      if (damage) {
+        state.hp = Math.max(0, state.hp - damage);
+        session.hurt = 0.32;
+      }
+      if (session.hurt > 0) {
+        session.hurt = Math.max(0, session.hurt - dt);
+        hurtEdge.style.opacity = String(session.hurt / 0.32);
+      }
+      state.update(dt, player.x, player.z, maze.goalRoom);
+      if (!playing()) suspend();
+      session.mapDelay -= dt;
+      if (session.mapDelay <= 0) updateMap();
+    }
+    hud.update(state);
     camera.position.set(player.x, EYE_HEIGHT, player.z);
-    sky.position.copy(camera.position);
     camera.rotation.set(player.pitch, player.yaw, 0);
-    const holding = controls.mining(now);
-    if (holding && controls.touch.update(now) === 'mine') {
-      const x = (2 * (controls.touch.x - viewport.left)) / viewport.width - 1;
-      const y = 1 - (2 * (controls.touch.y - viewport.top)) / viewport.height;
-      direction
-        .set(x / camera.projectionMatrix.elements[0], y / camera.projectionMatrix.elements[5], -1)
-        .applyEuler(camera.rotation);
-    } else {
-      direction.set(0, 0, -1).applyEuler(camera.rotation);
-    }
-    const hit = raycast(
-      maze.world,
-      player.x,
-      EYE_HEIGHT,
-      player.z,
-      direction.x,
-      direction.y,
-      direction.z,
-      hitBuffer,
-    );
-    const editStart = performance.now();
-    const dig = mining.update(dt, holding, hit, direction.x, direction.z);
-    if (dig) {
-      view.rebuild(dig, editStart);
-      const gained = dig.items.map((item) => state.obtain(item));
-      hud.update();
-      if (gained.length) hud.notify(gained.join(' · '));
-    }
-    overlay.update(mining);
-    hand.update(dt, walk, state.activeTool, mining.progress > 0);
+    sky.position.copy(camera.position);
+    robots.update(player.x, player.z, player.yaw);
     view.cullByDistance(player.x, player.z);
     renderer.render(scene, camera);
-    report?.(ms, view.latestRebuild, view.longestRebuild);
+    report?.(ms, view.latestRebuild, view.longestRebuild, session.generation, session.meshing);
   }
   requestAnimationFrame(frame);
-}
-
-/** iOS はアプリの切り替えなどで描画を打ち切り、自動で戻らないことがある。 */
-function handleContextLoss(canvas: HTMLCanvasElement, seed: number) {
-  const resume = document.querySelector<HTMLButtonElement>('#resume')!;
-  canvas.addEventListener('webglcontextlost', () => {
-    resume.hidden = false;
-  });
-  canvas.addEventListener('webglcontextrestored', () => {
-    resume.hidden = true;
-  });
-  resume.addEventListener('click', () => {
-    location.replace(`?seed=${seed}`);
-  });
 }
 
 void start().catch((error) => {
