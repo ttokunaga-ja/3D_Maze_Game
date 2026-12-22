@@ -1,8 +1,9 @@
-import { Color, Group, InstancedMesh, Object3D, ShaderMaterial } from 'three';
+import { Color, Group, InstancedMesh, Object3D } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BACKGROUND, FOG_DISTANCE, FOG_START } from '../game/config';
+import { FOG_DISTANCE } from '../game/config';
 import type { Enemies } from '../game/enemies';
 import { box } from './box';
+import { createSolidMaterial } from './solidMaterial';
 
 export class EnemyView extends Group {
   private readonly pose = new Object3D();
@@ -13,32 +14,7 @@ export class EnemyView extends Group {
 
   constructor(private readonly enemies: Enemies) {
     super();
-    const material = new ShaderMaterial({
-      vertexColors: true,
-      uniforms: { horizon: { value: new Color(BACKGROUND) } },
-      vertexShader: `
-        varying vec3 tint;
-        varying vec3 viewPosition;
-        void main() {
-          tint = color;
-          #ifdef USE_INSTANCING_COLOR
-            tint *= instanceColor;
-          #endif
-          vec4 view = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
-          viewPosition = view.xyz;
-          gl_Position = projectionMatrix * view;
-        }`,
-      fragmentShader: `
-        uniform vec3 horizon;
-        varying vec3 tint;
-        varying vec3 viewPosition;
-        void main() {
-          float distanceToEye = length(viewPosition);
-          if (distanceToEye >= ${FOG_DISTANCE}.0) discard;
-          float fog = clamp((distanceToEye - ${FOG_START}.0) / ${FOG_DISTANCE - FOG_START}.0, 0.0, 1.0);
-          gl_FragColor = linearToOutputTexel(vec4(mix(tint, horizon, fog), 1.0));
-        }`,
-    });
+    const material = createSolidMaterial();
     const parts = [
       box([2.6, 2.4, 1.65], [0, 3.15, 0], 0x434c5a),
       box([2.15, 1.65, 1.65], [0, 5.15, 0], 0x858fa2),

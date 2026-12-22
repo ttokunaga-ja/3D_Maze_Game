@@ -45,30 +45,33 @@ export function placeEnemies(
   return points;
 }
 
+const createUnit = ({ x, z }: Point, i: number) => ({
+  x,
+  z,
+  targetX: x,
+  targetZ: z,
+  yaw: 0,
+  hp: 100,
+  stride: 0,
+  bob: 0,
+  flash: 0,
+  mode: 'idle' as 'idle' | 'chasing' | 'searching',
+  sight: (i / COUNT) * 0.1,
+  windup: 0.75,
+  blocked: 0,
+});
+
 export class Enemies {
-  readonly units;
+  readonly units: ReturnType<typeof createUnit>[];
   private cooldown = 0;
-  hit = false;
+  /** 直前の攻撃が当たった敵。 */
+  hit?: Enemies['units'][number];
 
   constructor(
     private readonly world: BlockWorld,
     points: Point[],
   ) {
-    this.units = points.map(({ x, z }, i) => ({
-      x,
-      z,
-      targetX: x,
-      targetZ: z,
-      yaw: 0,
-      hp: 100,
-      stride: 0,
-      bob: 0,
-      flash: 0,
-      mode: 'idle' as 'idle' | 'chasing' | 'searching',
-      sight: (i / COUNT) * 0.1,
-      windup: 0.75,
-      blocked: 0,
-    }));
+    this.units = points.map(createUnit);
   }
 
   update(dt: number, x: number, z: number) {
@@ -155,7 +158,7 @@ export class Enemies {
   }
 
   attack(x: number, z: number, dx: number, dy: number, dz: number) {
-    this.hit = false;
+    this.hit = undefined;
     const length = Math.hypot(dx, dy, dz);
     if (!length) return false;
     dx /= length;
@@ -187,7 +190,7 @@ export class Enemies {
       this.cooldown = 0.3;
       target.hp = Math.max(0, target.hp - 30);
       target.flash = 1.5;
-      this.hit = true;
+      this.hit = target;
     }
     return true;
   }

@@ -17,6 +17,7 @@ import { Player } from './game/player';
 import { GameState } from './game/state';
 import { WalkCycle } from './game/walkCycle';
 import { createBlockMaterial } from './render/blockMaterial';
+import { Debris } from './render/debris';
 import { EnemyView } from './render/enemyView';
 import { Hand } from './render/hand';
 import { MazeView } from './render/mazeView';
@@ -27,6 +28,7 @@ export class Session {
   readonly exploration = new Exploration();
   readonly walk = new WalkCycle();
   readonly hand = new Hand();
+  readonly debris = new Debris();
   readonly maze;
   readonly player;
   readonly enemies;
@@ -59,7 +61,7 @@ export class Session {
     this.mining = new Mining(world, this.state);
     this.outline = new MiningOverlay(world);
     this.outline.update(this.mining);
-    this.group.add(this.view, this.outline, this.robots);
+    this.group.add(this.view, this.outline, this.robots, this.debris);
     this.hand.layout(camera);
     this.hand.update(0, this.walk, -1, false);
     camera.add(this.hand);

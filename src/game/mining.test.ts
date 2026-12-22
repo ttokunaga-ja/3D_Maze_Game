@@ -99,7 +99,11 @@ test('the range shown before digging is exactly what disappears', () => {
   const revision = mining.revision;
   mining.update(0.1, true, hit);
   expect(mining.revision).toBe(revision);
-  expect(mining.update(3, true, hit)).toBeTruthy();
+  const dig = mining.update(3, true, hit)!;
+  expect(dig.blocks.map(({ x, y, z }) => (y * 640 + z) * 640 + x).sort((a, b) => a - b)).toEqual(
+    shown,
+  );
+  expect(dig.blocks.every(({ id }) => id === Block.Rock)).toBe(true);
   const removed = [...before.keys()].filter((i) => before[i] !== world.data[i]);
   expect(shown.length).toBeGreaterThan(200);
   expect(removed).toEqual(shown);

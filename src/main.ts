@@ -96,7 +96,10 @@ async function start() {
       camera.rotation.set(player.pitch, player.yaw, 0);
       aim(x, y);
       const targeted = enemies.attack(player.x, player.z, direction.x, direction.y, direction.z);
-      if (enemies.hit) hand.strike();
+      if (enemies.hit) {
+        hand.strike();
+        if (!enemies.hit.hp) session.debris.enemy(enemies.hit.x, enemies.hit.z);
+      }
       return targeted;
     },
   );
@@ -269,9 +272,11 @@ async function start() {
       const dig = mining.update(dt, holding, hit, direction.x, direction.z);
       if (dig) {
         view.rebuild(dig, editStart);
+        session.debris.dig(dig.blocks, player.x, player.z);
         const gained = dig.items.map((item) => state.obtain(item));
         if (gained.length) hud.notify(gained.join(' · '));
       }
+      session.debris.update(dt);
       outline.update(mining);
       hand.update(dt, walk, state.activeTool, mining.progress > 0);
       const damage = enemies.update(dt, player.x, player.z);

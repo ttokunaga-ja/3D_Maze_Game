@@ -137,7 +137,8 @@ export function buildChunkMesh(world: BlockWorld, cx: number, cz: number) {
                 // 画像は左上が原点。外から見て左右が反転しないようにする。
                 uvs.push(forward ? across : w - across, h - up);
                 layers.push(id - 1);
-                shade.push(shades[axis][side]);
+                // 床に近いほど暗くし、壁の足元と床の境目を見せる。
+                shade.push(shades[axis][side] * (0.68 + (0.32 * point[1]) / MAP_HEIGHT));
               }
               if (forward)
                 indices.push(vertex, vertex + 1, vertex + 2, vertex, vertex + 2, vertex + 3);

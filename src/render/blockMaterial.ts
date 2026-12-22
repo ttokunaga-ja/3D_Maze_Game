@@ -15,7 +15,7 @@ export function createBlockMaterial(texture: DataArrayTexture) {
       in float shade;
       out vec2 blockUv;
       flat out float blockLayer;
-      flat out float blockShade;
+      out float blockShade;
       out vec3 viewPosition;
       void main() {
         blockUv = uv;
@@ -34,7 +34,7 @@ export function createBlockMaterial(texture: DataArrayTexture) {
       uniform float fogEnd;
       in vec2 blockUv;
       flat in float blockLayer;
-      flat in float blockShade;
+      in float blockShade;
       in vec3 viewPosition;
       out vec4 outputColor;
       void main() {

@@ -6,6 +6,8 @@ import type { GameState } from './state';
 export const BASE_TIME = 3;
 
 export interface Dig {
+  /** 壊れたブロック。破片の表示に使う。 */
+  blocks: { x: number; y: number; z: number; id: BlockId }[];
   items: BlockId[];
   chunks: Set<number>;
 }
@@ -82,6 +84,7 @@ export class Mining {
 
   private remove(): Dig {
     const { data } = this.world;
+    const blocks: Dig['blocks'] = [];
     const items: BlockId[] = [];
     const chunks = new Set<number>();
     for (const index of this.range) {
@@ -90,6 +93,7 @@ export class Mining {
       data[index] = Block.Air;
       const x = index % MAP_SIZE;
       const z = Math.floor(index / MAP_SIZE) % MAP_SIZE;
+      blocks.push({ x, y: Math.floor(index / MAP_SIZE ** 2), z, id: block });
       const chunk = Math.floor(x / CHUNK_SIZE) + Math.floor(z / CHUNK_SIZE) * CHUNKS_PER_SIDE;
       chunks.add(chunk);
       // 区画の端を壊すと、隣の区画の面が現れる。外周は壊せないので範囲外にはならない。
@@ -100,6 +104,6 @@ export class Mining {
       if (row === 0) chunks.add(chunk - CHUNKS_PER_SIDE);
       if (row === CHUNK_SIZE - 1) chunks.add(chunk + CHUNKS_PER_SIDE);
     }
-    return { items, chunks };
+    return { blocks, items, chunks };
   }
 }
