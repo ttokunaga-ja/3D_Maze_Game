@@ -36,8 +36,6 @@ export class Session {
   readonly view;
   readonly outline;
   readonly robots;
-  readonly generation;
-  readonly meshing;
   mapDelay = 0;
   hurt = 0;
   private readonly group = new Group();
@@ -48,12 +46,8 @@ export class Session {
     camera: PerspectiveCamera,
     texture: DataArrayTexture,
   ) {
-    const start = performance.now();
     this.maze = generateMaze(seed);
-    const generated = performance.now();
     this.view = new MazeView(this.maze, createBlockMaterial(texture));
-    this.generation = generated - start;
-    this.meshing = performance.now() - generated;
     const { world } = this.maze;
     this.player = new Player(world, this.maze.start.x, this.maze.start.z);
     this.enemies = new Enemies(world, this.maze.enemies);

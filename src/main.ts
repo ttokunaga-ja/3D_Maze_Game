@@ -234,11 +234,6 @@ async function start() {
   syncScreen();
   updateMap();
 
-  let report: ReturnType<typeof import('./debug/stats').createStats> | undefined;
-  void import('./debug/stats').then(({ createStats }) => {
-    report = createStats(renderer);
-  });
-
   function frame(now: number) {
     requestAnimationFrame(frame);
     if (document.hidden) return;
@@ -268,10 +263,9 @@ async function start() {
         direction.z,
         hitBuffer,
       );
-      const editStart = performance.now();
       const dig = mining.update(dt, holding, hit, direction.x, direction.z);
       if (dig) {
-        view.rebuild(dig, editStart);
+        view.rebuild(dig);
         session.debris.dig(dig.blocks, player.x, player.z);
         const gained = dig.items.map((item) => state.obtain(item));
         if (gained.length) hud.notify(gained.join(' · '));
@@ -304,7 +298,6 @@ async function start() {
     robots.update(player.x, player.z, player.yaw);
     view.cullByDistance(player.x, player.z);
     renderer.render(scene, camera);
-    report?.(ms, view.latestRebuild, view.longestRebuild, session.generation, session.meshing);
   }
   requestAnimationFrame(frame);
 }

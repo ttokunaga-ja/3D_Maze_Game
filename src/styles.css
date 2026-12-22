@@ -70,22 +70,6 @@ body {
   display: none;
 }
 
-.stats {
-  position: fixed;
-  top: max(8px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
-  padding: 8px;
-  margin: 0;
-  background: #111c;
-  max-width: calc(
-    100vw - max(8px, env(safe-area-inset-left)) - max(8px, env(safe-area-inset-right)) - 110px
-  );
-  box-sizing: border-box;
-  overflow: hidden;
-  font-size: 11px;
-  pointer-events: none;
-}
-
 @media (pointer: coarse) {
   #stick {
     position: absolute;
@@ -134,7 +118,7 @@ body {
 }
 
 .hud-status {
-  top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+  top: max(8px, env(safe-area-inset-top));
   left: max(8px, env(safe-area-inset-left));
 }
 

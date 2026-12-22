@@ -41,15 +41,9 @@ export class MazeView extends Group {
     this.add(mesh);
   }
 
-  latestRebuild = 0;
-  longestRebuild = 0;
-
-  rebuild(dig: Dig, started: number) {
+  rebuild(dig: Dig) {
     for (const chunk of dig.chunks)
       this.rebuildChunk(chunk % CHUNKS_PER_SIDE, Math.floor(chunk / CHUNKS_PER_SIDE));
-    const end = performance.now();
-    this.latestRebuild = end - started;
-    this.longestRebuild = Math.max(this.longestRebuild, this.latestRebuild);
   }
 
   private rebuildChunk(cx: number, cz: number) {
