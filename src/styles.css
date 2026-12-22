@@ -55,7 +55,7 @@ canvas {
 #resume {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   border: 0;
   background: #111c;
   color: white;
@@ -64,6 +64,41 @@ canvas {
 
 #resume[hidden] {
   display: none;
+}
+
+#settings {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  border-radius: 4px;
+  z-index: 1;
+  background: #111;
+  font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#settings summary {
+  padding: 12px;
+  list-style: none;
+  text-align: right;
+  cursor: pointer;
+}
+
+#settings summary::-webkit-details-marker {
+  display: none;
+}
+
+#settings label,
+#settings output {
+  margin-left: 12px;
+}
+
+#settings input {
+  display: block;
+  width: 180px;
+  height: 40px;
+  margin: 0 12px 6px;
 }
 
 #stick,

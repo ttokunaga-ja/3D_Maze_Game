@@ -12,6 +12,7 @@ import { MazeView } from './render/mazeView';
 import { MiningOverlay } from './render/miningOverlay';
 import { WalkBob } from './render/walkBob';
 import { createHud } from './ui/hud';
+import { createSettings } from './ui/settings';
 import { createSky } from './render/sky';
 import './styles.css';
 
@@ -31,6 +32,8 @@ async function start() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    // 縦持ちでは左右が狭くなり、曲がり角を見つけにくいので広げる。
+    camera.fov = camera.aspect < 1 ? 85 : 70;
     camera.updateProjectionMatrix();
     viewport = canvas.getBoundingClientRect();
   }
@@ -67,6 +70,7 @@ async function start() {
     game.querySelector('#stick')!,
     game.querySelector('#knob')!,
     game.querySelector('#hint')!,
+    createSettings(),
     () => mining.reset(),
   );
   let report: ((ms: number, rebuild: number, longest: number) => void) | undefined;
