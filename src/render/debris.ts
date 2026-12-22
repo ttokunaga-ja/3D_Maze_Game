@@ -7,7 +7,7 @@ const COUNT = 96;
 const PER_BURST = 48;
 const GRAVITY = 32;
 // ブロック番号順。テクスチャの平均の色（アイテムは絵柄の色）に合わせる。
-const colors = [0, 0x8a573c, 0x83828a, 0x96543f, 0, 0xd5dade, 0x4fd6d2, 0xe0525e, 0xe8b64a].map(
+const colors = [0, 0x8a573c, 0x83828a, 0x96543f, 0, 0xd5dade, 0x4fd6d2, 0xe0525e].map(
   (hex) => new Color(hex),
 );
 const enemyColor = new Color(0x858fa2);

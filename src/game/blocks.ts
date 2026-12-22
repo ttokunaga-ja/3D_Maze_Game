@@ -10,7 +10,6 @@ export const Block = {
   PickIron: 5,
   PickDiamond: 6,
   Heal: 7,
-  Time: 8,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 

@@ -2,8 +2,6 @@ import { TOOLS, type GameState } from '../game/state';
 import { toolIcons } from '../render/blockTextures';
 
 export function createHud(game: HTMLElement) {
-  const status = document.createElement('div');
-  status.className = 'hud-status';
   const health = document.createElement('div');
   health.className = 'hud-health';
   health.setAttribute('role', 'meter');
@@ -28,21 +26,15 @@ export function createHud(game: HTMLElement) {
   toast.className = 'hud-toast';
   toast.setAttribute('role', 'status');
   toast.hidden = true;
-  game.append(status, health, tools, toast);
+  game.append(health, tools, toast);
   let timeout: number | undefined;
 
   let hp = -1;
-  let seconds = -1;
   let active = -2;
   const counts = [-1, -1];
 
   return {
     update(state: GameState) {
-      const time = Math.ceil(state.remainingTime);
-      if (seconds !== time) {
-        seconds = time;
-        status.textContent = `残り ${seconds}秒`;
-      }
       if (hp !== state.hp) {
         hp = state.hp;
         const ratio = hp / state.maxHP;

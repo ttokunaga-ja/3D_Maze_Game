@@ -20,8 +20,8 @@ export class GameState {
 
   update(dt: number, x: number, z: number, goal: Rect) {
     if (this.status !== 'playing' || this.cleared) return;
-    this.remainingTime = Math.max(0, this.remainingTime - Math.min(dt, MAX_DT));
-    if (this.hp <= 0 || this.remainingTime <= 0) this.status = 'lost';
+    this.elapsed += Math.min(dt, MAX_DT);
+    if (this.hp <= 0) this.status = 'lost';
     else if (inside(x, z, goal)) {
       this.cleared = true;
       this.status = 'won';
@@ -34,7 +34,8 @@ export class GameState {
 
   readonly maxHP = 400;
   hp = 300;
-  remainingTime = 360;
+  /** 開始からの秒数。一時停止中とゴール後は進まない。 */
+  elapsed = 0;
   readonly uses = TOOLS.map(() => 0);
 
   /** 使用中の道具の番号。素手なら -1。 */
@@ -56,10 +57,6 @@ export class GameState {
     if (id === Block.Heal) {
       this.hp = Math.min(this.maxHP, this.hp + 100);
       return 'HP +100';
-    }
-    if (id === Block.Time) {
-      this.remainingTime += 30;
-      return '時間 +30秒';
     }
     const tool = TOOLS.findIndex(({ block }) => block === id);
     this.uses[tool] += TOOLS[tool].uses;

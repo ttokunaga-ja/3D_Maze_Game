@@ -28,7 +28,6 @@ export function placeItems(
     ...Array<BlockId>(14).fill(Block.PickIron),
     ...Array<BlockId>(6).fill(Block.PickDiamond),
     ...Array<BlockId>(10).fill(Block.Heal),
-    ...Array<BlockId>(10).fill(Block.Time),
   ];
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
@@ -38,8 +37,9 @@ export function placeItems(
   ordered.sort((a, b) => a.order - b.order);
   const placed: { x: number; z: number }[] = [];
   const counts = [0, 0, 0, 0];
+  const limit = Math.ceil(items.length / counts.length);
 
-  function place(room: Room, limit: number) {
+  function place(room: Room) {
     const first = Math.floor(rng() * sides.length);
     for (let s = 0; s < sides.length; s++) {
       const [dx, dz] = sides[(first + s) % sides.length];
@@ -84,11 +84,11 @@ export function placeItems(
   }
 
   for (const { room } of ordered) {
-    if (room !== start) place(room, 10);
+    if (room !== start) place(room);
     if (placed.length === items.length) return;
   }
   for (const { room } of ordered) {
-    while (placed.length < items.length && room !== start && place(room, 10)) {
+    while (placed.length < items.length && room !== start && place(room)) {
       // 部屋の分布が偏った場合は、同じ部屋の離れた壁も使う。
     }
     if (placed.length === items.length) return;

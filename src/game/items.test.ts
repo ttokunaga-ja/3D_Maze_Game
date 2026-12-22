@@ -12,7 +12,7 @@ test('items are spaced, standable, outside the start room, and spread across the
     const room = rooms.find(
       ({ x, z, w, d }) => start.x >= x && start.x < x + w && start.z >= z && start.z < z + d,
     )!;
-    const counts = [0, 0, 0, 0];
+    const counts = [0, 0, 0];
     const quadrants = [0, 0, 0, 0];
     const placed: { x: number; z: number }[] = [];
     for (let i = 0; i < world.data.length; i++) {
@@ -44,16 +44,15 @@ test('items are spaced, standable, outside the start room, and spread across the
         }),
       ).toBe(true);
     }
-    expect(counts).toEqual([14, 6, 10, 10]);
-    expect(quadrants).toEqual([10, 10, 10, 10]);
+    expect(counts).toEqual([14, 6, 10]);
+    expect(Math.min(...quadrants)).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...quadrants)).toBeLessThanOrEqual(8);
   }
 });
 
-test('instant pickups cap HP and add time', () => {
+test('healing is capped at the maximum HP', () => {
   const state = new GameState();
   state.obtain(Block.Heal);
   state.obtain(Block.Heal);
-  state.obtain(Block.Time);
   expect(state.hp).toBe(400);
-  expect(state.remainingTime).toBe(390);
 });

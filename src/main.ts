@@ -12,6 +12,12 @@ import './styles.css';
 
 const randomSeed = () => Math.floor(Math.random() * 2 ** 32);
 
+function formatTime(elapsed: number) {
+  const seconds = Math.floor(elapsed);
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes ? `${minutes}分` : ''}${seconds % 60}秒`;
+}
+
 async function start() {
   const game = document.querySelector<HTMLElement>('#game')!;
   const canvas = game.querySelector('canvas')!;
@@ -105,7 +111,7 @@ async function start() {
   );
 
   function syncScreen() {
-    const { status, hp, remainingTime } = session.state;
+    const { status, elapsed } = session.state;
     overlay.hidden = playing();
     gameButtons.hidden = !playing() || !coarse.matches;
     if (playing()) return;
@@ -122,11 +128,7 @@ async function start() {
     message.hidden = !result;
     if (result)
       message.textContent =
-        status === 'won'
-          ? `残り ${Math.ceil(remainingTime)}秒`
-          : hp === 0
-            ? 'HP がなくなりました'
-            : '時間切れ';
+        status === 'won' ? `クリアタイム ${formatTime(elapsed)}` : 'HP がなくなりました';
     play.textContent = status === 'ready' ? '開始' : '再開';
     fullMap.hidden = status === 'ready';
     if (!fullMap.hidden) {

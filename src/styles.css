@@ -102,7 +102,6 @@ body {
   }
 }
 
-.hud-status,
 .hud-tools,
 .hud-toast {
   position: absolute;
@@ -110,16 +109,10 @@ body {
   font-size: 13px;
 }
 
-.hud-status,
 .hud-toast {
   padding: 5px 8px;
   border-radius: 4px;
   background: #111d;
-}
-
-.hud-status {
-  top: max(8px, env(safe-area-inset-top));
-  left: max(8px, env(safe-area-inset-left));
 }
 
 .hud-toast {
