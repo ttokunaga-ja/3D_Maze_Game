@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>3D 迷路</title>
+  </head>
+  <body>
+    <main id="game">
+      <canvas aria-label="3D 迷路"></canvas>
+      <div class="crosshair" aria-hidden="true"></div>
+      <div id="stick" aria-hidden="true"><div id="knob"></div></div>
+      <p id="hint">
+        <span class="desktop">WASD で移動 · クリックしてマウスで視点操作</span>
+        <span class="touch">左スティックで移動 · 画面をドラッグして視点操作</span>
+      </p>
+      <p id="error" role="alert" hidden></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

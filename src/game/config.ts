@@ -1,0 +1,12 @@
+export const MAP_SIZE = 640;
+export const MAP_HEIGHT = 8;
+export const CHUNK_SIZE = 32;
+export const CHUNKS_PER_SIDE = MAP_SIZE / CHUNK_SIZE;
+export const PLAYER_DIAMETER = 3.5;
+export const PLAYER_HEIGHT = 6;
+export const EYE_HEIGHT = 5.2;
+export const MOVE_SPEED = 16;
+export const MAX_DT = 0.1;
+export const FOG_START = 40;
+export const FOG_DISTANCE = 90;
+export const BACKGROUND = 0x9aabb3;

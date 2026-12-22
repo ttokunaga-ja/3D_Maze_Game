@@ -1,0 +1,101 @@
+body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #9aabb3;
+  color: white;
+  font-family: system-ui, sans-serif;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 0 2px #111);
+  background:
+    linear-gradient(white, white) center / 1px 100% no-repeat,
+    linear-gradient(white, white) center / 100% 1px no-repeat;
+}
+
+#hint,
+#error {
+  position: absolute;
+  inset: auto 12px max(22px, env(safe-area-inset-bottom)) 12px;
+  margin: 0;
+  text-align: center;
+  text-shadow:
+    0 1px 4px black,
+    0 1px 6px black;
+  pointer-events: none;
+}
+
+#error {
+  bottom: 55%;
+}
+
+#stick,
+.touch {
+  display: none;
+}
+
+.stats {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  padding: 8px;
+  margin: 0;
+  background: #111c;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+@media (pointer: coarse) {
+  #stick {
+    position: absolute;
+    left: max(24px, env(safe-area-inset-left));
+    bottom: max(60px, env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: 116px;
+    height: 116px;
+    box-sizing: border-box;
+    border: 1px solid #fff9;
+    border-radius: 50%;
+    background: #1115;
+  }
+
+  #knob {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #fffd;
+    pointer-events: none;
+  }
+
+  .touch {
+    display: inline;
+  }
+
+  .desktop {
+    display: none;
+  }
+}
