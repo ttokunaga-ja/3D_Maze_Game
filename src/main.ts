@@ -7,7 +7,7 @@ import { loadBlockTextures } from './render/blockTextures';
 import { createHud } from './ui/hud';
 import { createSettings } from './ui/settings';
 import { createSky } from './render/sky';
-import { createMinimap } from './ui/minimap';
+import { createMaps } from './ui/minimap';
 import { Session } from './session';
 import './styles.css';
 
@@ -48,7 +48,10 @@ async function start() {
   resize();
 
   const hud = createHud(game);
-  const drawMap = createMinimap(document.querySelector('#minimap')!);
+  const minimap = document.querySelector<HTMLCanvasElement>('#minimap')!;
+  const goalDistance = document.querySelector<HTMLElement>('#goal-distance')!;
+  const fullMap = document.querySelector<HTMLCanvasElement>('#full-map')!;
+  const maps = createMaps(minimap, fullMap);
   const footstep = createFootsteps();
   const settings = createSettings();
   const hurtEdge = document.querySelector<HTMLElement>('#hurt')!;
@@ -115,7 +118,7 @@ async function start() {
             : 'ゲーム終了';
     message.textContent =
       status === 'ready'
-        ? '制限時間内にゴールへ。'
+        ? '制限時間は 6 分。地図の黄色い丸がゴールの方角です。'
         : status === 'paused'
           ? 'いつでも再開できます。'
           : status === 'won'
@@ -124,6 +127,11 @@ async function start() {
               ? 'HP がなくなりました。'
               : '時間切れです。';
     play.textContent = status === 'ready' ? '開始' : '再開';
+    fullMap.hidden = status === 'ready';
+    if (!fullMap.hidden) {
+      updateMap();
+      maps.drawFull(session.player, session.maze.goalRoom);
+    }
     play.hidden = result;
     retry.hidden = fresh.hidden = !result;
     (result ? retry : play).focus({ preventScroll: true });
@@ -179,8 +187,12 @@ async function start() {
 
   function updateMap() {
     const { player, maze, exploration } = session;
-    exploration.scan(maze.world, player.x, player.z, maze.goalRoom);
-    drawMap(exploration, player.x, player.z, player.yaw, maze.goalRoom);
+    exploration.scan(maze.world, player.x, player.z);
+    maps.refresh(exploration);
+    maps.drawMini(player, maze.goalRoom);
+    const { x, z, w, d } = maze.goalRoom;
+    const distance = Math.hypot(x + w / 2 - player.x, z + d / 2 - player.z);
+    goalDistance.textContent = `ゴールまで ${Math.round(distance)}`;
     session.mapDelay = 0.2;
   }
 
@@ -190,6 +202,7 @@ async function start() {
     restart((session.seed + 1 + Math.floor(Math.random() * (2 ** 32 - 1))) >>> 0),
   );
   pauseButton.addEventListener('click', pause);
+  minimap.addEventListener('click', pause);
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement === canvas) {
       if (requesting && !document.hidden) begin();
@@ -271,6 +284,7 @@ async function start() {
       if (!playing()) suspend();
       session.mapDelay -= dt;
       if (session.mapDelay <= 0) updateMap();
+      else maps.drawMini(player, maze.goalRoom);
     }
     hud.update(state);
     camera.position.set(player.x, EYE_HEIGHT, player.z);

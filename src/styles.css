@@ -194,10 +194,11 @@ body {
 
 #minimap {
   top: calc(max(8px, env(safe-area-inset-top)) + 50px);
-  width: 104px;
-  height: 104px;
-  border-radius: 5px;
-  pointer-events: none;
+  width: 120px;
+  height: 120px;
+  border: 2px solid #dfe9ea;
+  border-radius: 50%;
+  cursor: pointer;
 }
 
 #hurt {
@@ -206,6 +207,48 @@ body {
   pointer-events: none;
   opacity: 0;
   background: radial-gradient(ellipse at center, transparent 52%, #b81f263b 86%, #a617254f);
+}
+
+#goal-distance {
+  position: absolute;
+  top: calc(max(8px, env(safe-area-inset-top)) + 178px);
+  right: max(8px, env(safe-area-inset-right));
+  width: 124px;
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  text-shadow:
+    0 1px 3px black,
+    0 0 5px black;
+  pointer-events: none;
+}
+
+#full-map {
+  display: block;
+  width: min(100%, 260px);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  border: 1px solid #95c4c5;
+}
+
+#full-map[hidden] {
+  display: none;
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+  .session-panel:has(#full-map:not([hidden])) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 16px;
+    width: min(100%, 640px);
+  }
+
+  .session-panel #full-map {
+    grid-column: 2;
+    grid-row: 1 / span 6;
+    width: 270px;
+    margin: 0;
+  }
 }
 
 #session-overlay {

@@ -77,7 +77,12 @@ test('100 mazes have a sealed border and a long, body-clear route', () => {
       }
     }
     expect(distance[goal], `seed ${seed}`).not.toBe(65535);
-    expect(distance[goal], `seed ${seed}`).toBeGreaterThan(450);
+    expect(distance[goal], `seed ${seed}`).toBeGreaterThan(500);
+    // 迷路ごとの難しさを揃える（斜めを使わない歩数）。
+    expect(distance[goal], `seed ${seed}`).toBeLessThan(1150);
+    expect(
+      Math.hypot((goal % 640) - start.x, Math.floor(goal / 640) - start.z),
+    ).toBeGreaterThanOrEqual(199);
     for (let cell = goal; cell !== origin; cell = parent[cell]) {
       const previous = parent[cell];
       const x = (cell % 640) + 0.5;

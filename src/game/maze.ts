@@ -1,8 +1,11 @@
 import { Block, BlockWorld, type BlockId } from './blocks';
-import { MAP_HEIGHT, MAP_SIZE } from './config';
+import { MAP_HEIGHT, MAP_SIZE, MOVE_SPEED } from './config';
 import { placeItems } from './items';
 import { placeEnemies } from './enemies';
 import { random } from './random';
+
+/** 部屋の中心をたどる道のりの目安。角を切って進めるため、実際の最短は約 45 秒になる。 */
+const GOAL_DISTANCE = 60 * MOVE_SPEED;
 
 export interface Rect {
   x: number;
@@ -167,15 +170,23 @@ export function generateMaze(seed: number) {
   const distances = rooms.map(() => Infinity);
   const visited = new Uint8Array(rooms.length);
   distances[startIndex] = 0;
-  let goalIndex = startIndex;
   for (let count = 0; count < rooms.length; count++) {
     let next = -1;
     for (let i = 0; i < rooms.length; i++)
       if (!visited[i] && (next === -1 || distances[i] < distances[next])) next = i;
     visited[next] = 1;
-    goalIndex = next;
     for (const { room, distance } of graph[next])
       distances[room] = Math.min(distances[room], distances[next] + distance);
+  }
+  const center = centers[startIndex];
+  let goalIndex = startIndex;
+  let gap = Infinity;
+  for (let i = 0; i < rooms.length; i++) {
+    const difference = Math.abs(distances[i] - GOAL_DISTANCE);
+    const straight = Math.hypot(centers[i].x - center.x, centers[i].z - center.z);
+    if (difference >= gap || straight < 200) continue;
+    gap = difference;
+    goalIndex = i;
   }
   for (let y = 1; y < MAP_HEIGHT; y++) world.data.set(plane, y * plane.length);
   placeItems(
@@ -185,7 +196,6 @@ export function generateMaze(seed: number) {
     graph.map((edges) => edges.length),
     rng,
   );
-  const center = centers[startIndex];
   const start = { x: center.x + 0.5, z: center.z + 0.5 };
   return {
     world,

@@ -11,7 +11,8 @@
       <div class="crosshair" aria-hidden="true"></div>
       <div id="stick" aria-hidden="true"><div id="knob"></div></div>
       <div id="hurt" aria-hidden="true"></div>
-      <canvas id="minimap" width="104" height="104" aria-label="探索済みの地図"></canvas>
+      <canvas id="minimap" aria-label="周辺の地図。押すと全体の地図を開く"></canvas>
+      <p id="goal-distance"></p>
       <button id="pause" type="button" hidden>一時停止</button>
     </main>
     <p id="error" role="alert" hidden></p>
@@ -19,6 +20,7 @@
       <div class="session-panel">
         <h1 id="session-title">3D 迷路</h1>
         <p id="session-message"></p>
+        <canvas id="full-map" aria-label="見えた場所の全体の地図" hidden></canvas>
         <div class="session-actions">
           <button id="play" type="button">開始</button>
           <button id="retry" type="button" hidden>同じ迷路</button>
