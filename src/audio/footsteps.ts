@@ -1,12 +1,20 @@
 const DURATION = 0.12;
+const VOLUME = 0.25;
 
-/** 足音をプログラムで合成して鳴らす。 */
+/**
+ * 足音をプログラムで合成して鳴らす。突然鳴らないよう、開くたびに消音から始め、
+ * 利用者がオンにするまで音の機能自体を起動しない。
+ */
 export function createFootsteps() {
+  const toggle = document.querySelector<HTMLInputElement>('#footsteps')!;
+  // 再読み込みで前回の状態を復元するブラウザがある。
+  toggle.checked = false;
   let context: AudioContext | undefined;
   let noise: AudioBuffer | undefined;
 
   // ブラウザは利用者の操作の中でしか音を許可しない。iOS は中断後にも再開が要る。
   function unlock() {
+    if (!toggle.checked) return;
     if (!context) {
       context = new AudioContext();
       noise = context.createBuffer(1, context.sampleRate * DURATION, context.sampleRate);
@@ -16,11 +24,12 @@ export function createFootsteps() {
     }
     if (context.state !== 'running') void context.resume().catch(() => {});
   }
+  toggle.addEventListener('change', unlock);
   window.addEventListener('pointerup', unlock);
   window.addEventListener('keydown', unlock);
 
-  return (volume: number) => {
-    if (!context || !noise || context.state !== 'running') return;
+  return () => {
+    if (!toggle.checked || !context || !noise || context.state !== 'running') return;
     const source = context.createBufferSource();
     source.buffer = noise;
     // 毎回少し変え、同じ音の繰り返しに聞こえないようにする。
@@ -29,7 +38,7 @@ export function createFootsteps() {
     filter.type = 'lowpass';
     filter.frequency.value = 700 + Math.random() * 300;
     const gain = context.createGain();
-    gain.gain.value = volume;
+    gain.gain.value = VOLUME;
     source.connect(filter).connect(gain).connect(context.destination);
     source.start();
   };

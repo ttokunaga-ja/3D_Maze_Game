@@ -98,7 +98,7 @@ async function start() {
     const { x: fromX, z: fromZ } = player;
     player.update(dt, controls.read());
     walk.update(dt, Math.hypot(player.x - fromX, player.z - fromZ));
-    if (walk.landed && settings.footsteps) footstep(0.5);
+    if (walk.landed) footstep();
     controls.resetLook();
     camera.position.set(player.x, EYE_HEIGHT, player.z);
     sky.position.copy(camera.position);
