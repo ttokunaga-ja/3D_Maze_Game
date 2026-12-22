@@ -5,7 +5,6 @@ import { createFootsteps } from './audio/footsteps';
 import { bindControls } from './input/controls';
 import { loadBlockTextures } from './render/blockTextures';
 import { createHud } from './ui/hud';
-import { createSettings } from './ui/settings';
 import { createSky } from './render/sky';
 import { createMaps } from './ui/minimap';
 import { Session } from './session';
@@ -53,11 +52,11 @@ async function start() {
   const fullMap = document.querySelector<HTMLCanvasElement>('#full-map')!;
   const maps = createMaps(minimap, fullMap);
   const footstep = createFootsteps();
-  const settings = createSettings();
   const hurtEdge = document.querySelector<HTMLElement>('#hurt')!;
   const overlay = document.querySelector<HTMLElement>('#session-overlay')!;
   const title = overlay.querySelector('h1')!;
   const message = overlay.querySelector<HTMLElement>('#session-message')!;
+  const guide = overlay.querySelector<HTMLElement>('#guide')!;
   const play = overlay.querySelector<HTMLButtonElement>('#play')!;
   const retry = overlay.querySelector<HTMLButtonElement>('#retry')!;
   const fresh = overlay.querySelector<HTMLButtonElement>('#fresh')!;
@@ -88,7 +87,6 @@ async function start() {
     canvas,
     game.querySelector('#stick')!,
     game.querySelector('#knob')!,
-    settings,
     () => session.mining.reset(),
     playing,
     (x, y) => {
@@ -117,16 +115,15 @@ async function start() {
           : status === 'won'
             ? 'ゴール到達'
             : 'ゲーム終了';
-    message.textContent =
-      status === 'ready'
-        ? '制限時間は 6 分。地図の黄色い丸がゴールの方角です。'
-        : status === 'paused'
-          ? 'いつでも再開できます。'
-          : status === 'won'
-            ? `残り ${Math.ceil(remainingTime)}秒`
-            : hp === 0
-              ? 'HP がなくなりました。'
-              : '時間切れです。';
+    guide.hidden = result;
+    message.hidden = !result;
+    if (result)
+      message.textContent =
+        status === 'won'
+          ? `残り ${Math.ceil(remainingTime)}秒`
+          : hp === 0
+            ? 'HP がなくなりました'
+            : '時間切れ';
     play.textContent = status === 'ready' ? '開始' : '再開';
     fullMap.hidden = status === 'ready';
     if (!fullMap.hidden) {
@@ -198,6 +195,10 @@ async function start() {
   }
 
   play.addEventListener('click', beginFromButton);
+  // 一時停止中は、枠の外を押しても再開する。
+  overlay.addEventListener('click', (event) => {
+    if (event.target === overlay && session.state.status === 'paused') beginFromButton();
+  });
   retry.addEventListener('click', () => restart(session.seed));
   fresh.addEventListener('click', () =>
     restart((session.seed + 1 + Math.floor(Math.random() * (2 ** 32 - 1))) >>> 0),

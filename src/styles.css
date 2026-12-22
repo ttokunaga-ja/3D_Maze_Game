@@ -332,9 +332,30 @@ body {
   text-align: center;
 }
 
-.session-panel p,
-.session-settings {
+#guide dl {
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 6px 20px;
+  margin: 0;
   font-size: 14px;
+}
+
+#guide .desktop {
+  display: grid;
+}
+
+#guide dt {
+  color: #a9c3c9;
+}
+
+#guide dd {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  #guide .desktop {
+    display: none;
+  }
 }
 
 .session-actions {
@@ -354,23 +375,6 @@ body {
   color: white;
   font: inherit;
   cursor: pointer;
-}
-
-.session-settings {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 8px;
-}
-
-#sensitivity {
-  grid-column: 1 / -1;
-  width: 100%;
-  margin: 0;
-}
-
-#sensitivity-value {
-  justify-self: end;
 }
 
 .icon-button {
@@ -421,6 +425,6 @@ body {
 
 @media (pointer: coarse) {
   .session-panel .touch {
-    display: block;
+    display: grid;
   }
 }

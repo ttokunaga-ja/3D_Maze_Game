@@ -15,7 +15,6 @@ export function bindControls(
   canvas: HTMLCanvasElement,
   stick: HTMLElement,
   knob: HTMLElement,
-  settings: { sensitivity: number },
   releaseMining: () => void,
   playing: () => boolean,
   attack: (x?: number, y?: number) => boolean,
@@ -100,8 +99,8 @@ export function bindControls(
   window.addEventListener('pointercancel', clear);
   document.addEventListener('mousemove', (event) => {
     if (!playing() || document.pointerLockElement !== canvas) return;
-    input.yaw -= event.movementX * MOUSE_SENSITIVITY * settings.sensitivity;
-    input.pitch -= event.movementY * MOUSE_SENSITIVITY * settings.sensitivity;
+    input.yaw -= event.movementX * MOUSE_SENSITIVITY;
+    input.pitch -= event.movementY * MOUSE_SENSITIVITY;
   });
   document.addEventListener('pointerlockchange', () => {
     if (document.pointerLockElement !== canvas) clear();
@@ -139,8 +138,8 @@ export function bindControls(
     if (event.pointerId !== lookPointer) return;
     touch.move(event.clientX, event.clientY, event.timeStamp);
     const look = touch.takeLook();
-    input.yaw += look.yaw * settings.sensitivity;
-    input.pitch += look.pitch * settings.sensitivity;
+    input.yaw += look.yaw;
+    input.pitch += look.pitch;
   });
   for (const surface of [stick, area]) {
     surface.addEventListener('pointerup', endPointer);

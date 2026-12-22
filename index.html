@@ -55,14 +55,29 @@
           <button id="retry" type="button" hidden>同じ迷路</button>
           <button id="fresh" type="button" hidden>新しい迷路</button>
         </div>
-        <p class="desktop">
-          WASD で移動、マウスで視点操作。左クリックで攻撃、長押しで採掘。Esc で一時停止。
-        </p>
-        <p class="touch">左スティックで移動、ドラッグで視点操作。タップで攻撃、長押しで採掘。</p>
-        <div class="session-settings">
-          <label for="sensitivity">視点の感度</label>
-          <output id="sensitivity-value" for="sensitivity"></output>
-          <input id="sensitivity" type="range" min="0.4" max="2.5" step="0.1" value="1" />
+        <div id="guide">
+          <dl class="desktop">
+            <dt>移動</dt>
+            <dd>W A S D</dd>
+            <dt>視点</dt>
+            <dd>マウス</dd>
+            <dt>攻撃</dt>
+            <dd>左クリック</dd>
+            <dt>採掘</dt>
+            <dd>左ボタン長押し</dd>
+            <dt>一時停止</dt>
+            <dd>Esc</dd>
+          </dl>
+          <dl class="touch">
+            <dt>移動</dt>
+            <dd>左スティック</dd>
+            <dt>視点</dt>
+            <dd>ドラッグ</dd>
+            <dt>攻撃</dt>
+            <dd>敵をタップ</dd>
+            <dt>採掘</dt>
+            <dd>壁を長押し</dd>
+          </dl>
         </div>
       </div>
     </section>
