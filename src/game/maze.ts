@@ -1,5 +1,6 @@
 import { Block, BlockWorld, type BlockId } from './blocks';
 import { MAP_HEIGHT, MAP_SIZE } from './config';
+import { placeItems } from './items';
 import { random } from './random';
 
 interface Rect {
@@ -176,6 +177,13 @@ export function generateMaze(seed: number) {
       distances[room] = Math.min(distances[room], distances[next] + distance);
   }
   for (let y = 1; y < MAP_HEIGHT; y++) world.data.set(plane, y * plane.length);
+  placeItems(
+    world,
+    rooms,
+    rooms[startIndex],
+    graph.map((edges) => edges.length),
+    rng,
+  );
   const start = centers[startIndex];
   return {
     world,

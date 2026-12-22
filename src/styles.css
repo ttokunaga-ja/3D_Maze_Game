@@ -39,7 +39,7 @@ canvas {
 #hint,
 #error {
   position: absolute;
-  inset: auto 12px max(22px, env(safe-area-inset-bottom)) 12px;
+  inset: auto 12px calc(max(10px, env(safe-area-inset-bottom)) + 55px) 12px;
   margin: 0;
   text-align: center;
   text-shadow:
@@ -86,7 +86,7 @@ canvas {
   #stick {
     position: absolute;
     left: max(24px, env(safe-area-inset-left));
-    bottom: max(60px, env(safe-area-inset-bottom));
+    bottom: calc(max(10px, env(safe-area-inset-bottom)) + 51px);
     display: grid;
     place-items: center;
     width: 116px;
@@ -111,5 +111,81 @@ canvas {
 
   .desktop {
     display: none;
+  }
+}
+
+#hint span span {
+  display: inline-block;
+  margin: 0 0.4em;
+}
+
+.hud-status,
+.hud-tools,
+.hud-toast {
+  position: absolute;
+  pointer-events: none;
+  font-size: 13px;
+}
+
+.hud-status,
+.hud-toast {
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #111d;
+}
+
+.hud-status {
+  top: calc(max(8px, env(safe-area-inset-top)) + 104px);
+  left: max(8px, env(safe-area-inset-left));
+}
+
+.hud-toast {
+  top: calc(max(8px, env(safe-area-inset-top)) + 139px);
+  left: 50%;
+  max-width: 80%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hud-tools {
+  display: flex;
+  gap: 3px;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.hud-slot {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 39px;
+  height: 43px;
+  box-sizing: border-box;
+  border: 2px solid #fff5;
+  border-radius: 4px;
+  background: #111d;
+  line-height: 1;
+}
+
+.hud-slot img {
+  width: 22px;
+  height: 22px;
+  image-rendering: pixelated;
+}
+
+.hud-slot.active {
+  border-color: #ffe08b;
+}
+
+.hud-slot.empty img,
+.hud-slot.empty span {
+  opacity: 0.45;
+}
+
+@media (pointer: coarse) {
+  /* 照準とスティックを避け、スティックの右に置く。 */
+  #hint {
+    left: calc(max(24px, env(safe-area-inset-left)) + 122px);
   }
 }

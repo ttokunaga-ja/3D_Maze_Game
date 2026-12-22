@@ -6,7 +6,7 @@ export function createStats(renderer: WebGLRenderer, generation: number, meshing
   document.body.append(overlay);
   const frames: number[] = [];
   let elapsed = 0;
-  return (ms: number) => {
+  return (ms: number, rebuild: number, longestRebuild: number) => {
     if (ms <= 0) return;
     elapsed += ms;
     frames.push(ms);
@@ -18,6 +18,7 @@ export function createStats(renderer: WebGLRenderer, generation: number, meshing
       `${fps.toFixed(1)} fps  p95 ${frames[Math.ceil(frames.length * 0.95) - 1].toFixed(1)} ms  最大 ${frames[frames.length - 1].toFixed(1)} ms`,
       `描画 ${calls} 回  三角形 ${triangles}`,
       `起動  生成 ${generation.toFixed(1)} ms  メッシュ ${meshing.toFixed(1)} ms`,
+      `掘削更新 ${rebuild.toFixed(2)} ms  最大 ${longestRebuild.toFixed(2)} ms`,
       `${renderer.domElement.width} × ${renderer.domElement.height}`,
     ].join('\n');
     frames.length = 0;

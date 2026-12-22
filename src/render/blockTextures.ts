@@ -18,7 +18,9 @@ import pickDiamond from '../assets/blocks/pick_diamond.png';
 import heal from '../assets/blocks/heal.png';
 import time from '../assets/blocks/time.png';
 
-const urls = [dirt, rock, brick, floor, border, goal, pickStone, pickIron, pickDiamond, heal, time];
+export const toolIcons = [pickStone, pickIron, pickDiamond];
+
+const urls = [dirt, rock, brick, floor, border, goal, ...toolIcons, heal, time];
 
 export async function loadBlockTextures() {
   const size = 32;

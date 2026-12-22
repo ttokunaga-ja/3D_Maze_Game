@@ -6,6 +6,7 @@ import {
   PlaneGeometry,
   type ShaderMaterial,
 } from 'three';
+import type { Dig } from '../game/mining';
 import type { generateMaze } from '../game/maze';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, FOG_DISTANCE, MAP_SIZE } from '../game/config';
 import { buildChunkMesh } from './chunkMesh';
@@ -42,7 +43,18 @@ export class MazeView extends Group {
     this.add(mesh);
   }
 
-  rebuildChunk(cx: number, cz: number) {
+  latestRebuild = 0;
+  longestRebuild = 0;
+
+  rebuild(dig: Dig, started: number) {
+    for (const chunk of dig.chunks)
+      this.rebuildChunk(chunk % CHUNKS_PER_SIDE, Math.floor(chunk / CHUNKS_PER_SIDE));
+    const end = performance.now();
+    this.latestRebuild = end - started;
+    this.longestRebuild = Math.max(this.longestRebuild, this.latestRebuild);
+  }
+
+  private rebuildChunk(cx: number, cz: number) {
     const index = cz * CHUNKS_PER_SIDE + cx;
     const old = this.chunks[index];
     if (old) {
