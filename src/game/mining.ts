@@ -1,7 +1,7 @@
 import { Block, type BlockId, type BlockWorld } from './blocks';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, MAP_HEIGHT, MAP_SIZE, PLAYER_HEIGHT } from './config';
-import type { Inventory } from './inventory';
 import type { Hit } from './raycast';
+import type { GameState } from './state';
 
 export const BASE_TIME = 3;
 
@@ -21,7 +21,7 @@ export class Mining {
 
   constructor(
     private readonly world: BlockWorld,
-    private readonly inventory: Inventory,
+    private readonly state: GameState,
   ) {}
 
   reset() {
@@ -34,9 +34,9 @@ export class Mining {
       this.progress = 0;
       return;
     }
-    this.progress += (dt * this.inventory.multiplier) / BASE_TIME;
+    this.progress += (dt * this.state.digSpeed) / BASE_TIME;
     if (this.progress < 1 - 1e-12) return;
-    this.inventory.consume();
+    this.state.consumeTool();
     const dig = this.remove();
     this.aim(null, 0, 0);
     return dig;
@@ -86,7 +86,7 @@ export class Mining {
     const chunks = new Set<number>();
     for (const index of this.range) {
       const block = data[index] as BlockId;
-      if (block >= Block.PickStone) items.push(block);
+      if (block >= Block.PickIron) items.push(block);
       data[index] = Block.Air;
       const x = index % MAP_SIZE;
       const z = Math.floor(index / MAP_SIZE) % MAP_SIZE;

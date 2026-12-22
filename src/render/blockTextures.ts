@@ -12,15 +12,18 @@ import brick from '../assets/blocks/brick.png';
 import floor from '../assets/blocks/floor.png';
 import border from '../assets/blocks/border.png';
 import goal from '../assets/blocks/goal.png';
-import pickStone from '../assets/blocks/pick_stone.png';
 import pickIron from '../assets/blocks/pick_iron.png';
 import pickDiamond from '../assets/blocks/pick_diamond.png';
 import heal from '../assets/blocks/heal.png';
 import time from '../assets/blocks/time.png';
 
-export const toolIcons = [pickStone, pickIron, pickDiamond];
+/** TOOLS と同じ順。 */
+export const toolIcons = [pickDiamond, pickIron];
 
-const urls = [dirt, rock, brick, floor, border, goal, ...toolIcons, heal, time];
+// ブロックは番号順に並べ、層 = ブロック番号 - 1 とする。床とゴールはその後に置く。
+const urls = [dirt, rock, brick, border, pickIron, pickDiamond, heal, time, floor, goal];
+export const FLOOR_LAYER = 8;
+export const GOAL_LAYER = 9;
 
 export async function loadBlockTextures() {
   const size = 32;

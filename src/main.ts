@@ -54,7 +54,7 @@ async function start() {
   const player = new Player(maze.world, maze.start.x, maze.start.z);
   const state = new GameState();
   const hud = createHud(game, state);
-  const mining = new Mining(maze.world, state.inventory);
+  const mining = new Mining(maze.world, state);
   const overlay = new MiningOverlay(maze.world);
   scene.add(overlay);
   const bob = new WalkBob();
@@ -120,9 +120,9 @@ async function start() {
     const dig = mining.update(dt, holding, hit, direction.x, direction.z);
     if (dig) {
       view.rebuild(dig, editStart);
-      for (const item of dig.items) state.obtain(item);
+      const gained = dig.items.map((item) => state.obtain(item));
       hud.update();
-      hud.obtained(dig.items);
+      if (gained.length) hud.notify(gained.join(' · '));
     }
     overlay.update(mining);
     view.cullByDistance(player.x, player.z);

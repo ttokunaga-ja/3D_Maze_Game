@@ -1,4 +1,4 @@
-import { Block, type BlockWorld } from './blocks';
+import { Block, type BlockId, type BlockWorld } from './blocks';
 import { EYE_HEIGHT, MAP_SIZE } from './config';
 import { collides } from './player';
 import { raycast } from './raycast';
@@ -25,11 +25,10 @@ export function placeItems(
   rng: () => number,
 ) {
   const items = [
-    ...Array<typeof Block.PickStone>(10).fill(Block.PickStone),
-    ...Array<typeof Block.PickIron>(7).fill(Block.PickIron),
-    ...Array<typeof Block.PickDiamond>(3).fill(Block.PickDiamond),
-    ...Array<typeof Block.Heal>(10).fill(Block.Heal),
-    ...Array<typeof Block.Time>(10).fill(Block.Time),
+    ...Array<BlockId>(14).fill(Block.PickIron),
+    ...Array<BlockId>(6).fill(Block.PickDiamond),
+    ...Array<BlockId>(10).fill(Block.Heal),
+    ...Array<BlockId>(10).fill(Block.Time),
   ];
   for (let i = items.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));

@@ -12,16 +12,16 @@ test('items are spaced, standable, outside the start room, and spread across the
     const room = rooms.find(
       ({ x, z, w, d }) => start.x >= x && start.x < x + w && start.z >= z && start.z < z + d,
     )!;
-    const counts = [0, 0, 0, 0, 0];
+    const counts = [0, 0, 0, 0];
     const quadrants = [0, 0, 0, 0];
     const placed: { x: number; z: number }[] = [];
     for (let i = 0; i < world.data.length; i++) {
       const id = world.data[i];
-      if (id < Block.PickStone) continue;
+      if (id < Block.PickIron) continue;
       const x = i % MAP_SIZE;
       const z = Math.floor(i / MAP_SIZE) % MAP_SIZE;
       const y = Math.floor(i / MAP_SIZE ** 2);
-      counts[id - Block.PickStone]++;
+      counts[id - Block.PickIron]++;
       quadrants[Number(x >= MAP_SIZE / 2) + 2 * Number(z >= MAP_SIZE / 2)]++;
       expect(y >= 1 && y <= 4).toBe(true);
       expect(x < room.x - 1 || x > room.x + room.w || z < room.z - 1 || z > room.z + room.d).toBe(
@@ -44,7 +44,7 @@ test('items are spaced, standable, outside the start room, and spread across the
         }),
       ).toBe(true);
     }
-    expect(counts).toEqual([10, 7, 3, 10, 10]);
+    expect(counts).toEqual([14, 6, 10, 10]);
     expect(quadrants).toEqual([10, 10, 10, 10]);
   }
 });

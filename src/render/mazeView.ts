@@ -9,10 +9,8 @@ import {
 import type { Dig } from '../game/mining';
 import type { generateMaze } from '../game/maze';
 import { CHUNK_SIZE, CHUNKS_PER_SIDE, FOG_DISTANCE, MAP_SIZE } from '../game/config';
+import { FLOOR_LAYER, GOAL_LAYER } from './blockTextures';
 import { buildChunkMesh } from './chunkMesh';
-
-const FLOOR_LAYER = 3;
-const GOAL_LAYER = 5;
 
 export class MazeView extends Group {
   private readonly chunks = new Array<Mesh<BufferGeometry, ShaderMaterial> | undefined>(

@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { Block, BlockWorld } from './blocks';
-import { Inventory } from './inventory';
 import { Mining } from './mining';
 import { Player } from './player';
 import { raycast } from './raycast';
+import { GameState } from './state';
 
 test('B4: enter a five-block-deep wall with the real collision circle', () => {
   for (const alongX of [false, true])
@@ -12,7 +12,7 @@ test('B4: enter a five-block-deep wall with the real collision circle', () => {
         for (const offset of [0.001, 0.5, 0.999])
           for (let y = 0; y < 6; y++) {
             const world = new BlockWorld();
-            const mining = new Mining(world, new Inventory());
+            const mining = new Mining(world, new GameState());
             const face = 40;
             const cell = (depth: number) => face + sign * depth - Number(sign < 0);
             for (let depth = 0; depth < 8; depth++)
@@ -46,29 +46,33 @@ test('B4: enter a five-block-deep wall with the real collision circle', () => {
           }
 });
 
-test('mining resets and spends the tool before collecting items', () => {
+test('mining resets and spends the best tool before collecting items', () => {
   const world = new BlockWorld();
-  const inventory = new Inventory();
-  const mining = new Mining(world, inventory);
-  world.set(10, 3, 10, Block.PickIron);
+  const state = new GameState();
+  const mining = new Mining(world, state);
+  world.set(10, 3, 10, Block.PickDiamond);
   world.set(11, 3, 10, Block.Border);
   const hit = raycast(world, 10.5, 3.5, 8, 0, 0, 1);
   mining.update(2, true, hit);
   mining.update(0, false, hit);
   expect(mining.progress).toBe(0);
-  inventory.obtain(Block.PickStone);
-  expect(mining.update(0.75, true, hit)?.items).toEqual([Block.PickIron]);
-  expect(inventory.uses[1]).toBe(9);
-  inventory.obtain(Block.PickIron);
-  expect(inventory.active).toBe(2);
-  for (let i = 0; i < 15; i++) inventory.consume();
-  expect(inventory.active).toBe(1);
+  state.obtain(Block.PickIron);
+  expect(state.uses).toEqual([0, 15]);
+  expect(mining.update(0.5, true, hit)?.items).toEqual([Block.PickDiamond]);
+  expect(state.uses).toEqual([0, 14]);
+  state.obtain(Block.PickDiamond);
+  expect(state.digSpeed).toBe(8);
+  for (let i = 0; i < 20; i++) state.consumeTool();
+  expect(state.uses).toEqual([0, 14]);
+  expect(state.digSpeed).toBe(6);
+  for (let i = 0; i < 14; i++) state.consumeTool();
+  expect(state.digSpeed).toBe(1);
   expect(world.get(11, 3, 10)).toBe(Block.Border);
 });
 
 test('a target change resets progress and a high dig only removes the ball', () => {
   const world = new BlockWorld();
-  const mining = new Mining(world, new Inventory());
+  const mining = new Mining(world, new GameState());
   world.set(31, 7, 31, Block.Rock);
   world.set(31, 6, 31, Block.Rock);
   world.set(31, 0, 31, Block.Rock);
@@ -88,7 +92,7 @@ test('the range shown before digging is exactly what disappears', () => {
   for (let y = 0; y < 8; y++) for (let z = 30; z < 50; z++) world.set(40, y, z, Block.Air);
   world.set(42, 3, 41, Block.Border);
   const before = world.data.slice();
-  const mining = new Mining(world, new Inventory());
+  const mining = new Mining(world, new GameState());
   const hit = raycast(world, 40.5, 5.2, 40.5, 1, -0.5, 0);
   mining.update(0.1, false, hit);
   const shown = [...mining.range].sort((a, b) => a - b);

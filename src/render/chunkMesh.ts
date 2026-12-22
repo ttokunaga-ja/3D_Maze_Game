@@ -3,7 +3,6 @@ import { CHUNK_SIZE, MAP_HEIGHT, MAP_SIZE } from '../game/config';
 
 const PLANE = MAP_SIZE * MAP_SIZE;
 const LAST = CHUNK_SIZE - 1;
-const blockLayers = [0, 0, 1, 2, 4, 6, 7, 8, 9, 10] as const;
 
 // 各面を「横に並ぶ 32 ビット × 段」で表すときの、横と段の軸（0=x, 1=y, 2=z）
 const bitAxes = [2, 0, 0];
@@ -137,7 +136,7 @@ export function buildChunkMesh(world: BlockWorld, cx: number, cz: number) {
                 positions.push(point[0], point[1], point[2]);
                 // 画像は左上が原点。外から見て左右が反転しないようにする。
                 uvs.push(forward ? across : w - across, h - up);
-                layers.push(blockLayers[id]);
+                layers.push(id - 1);
                 shade.push(shades[axis][side]);
               }
               if (forward)

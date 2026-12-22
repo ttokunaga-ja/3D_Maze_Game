@@ -6,11 +6,11 @@ export const Block = {
   Rock: 2,
   Brick: 3,
   Border: 4,
-  PickStone: 5,
-  PickIron: 6,
-  PickDiamond: 7,
-  Heal: 8,
-  Time: 9,
+  // これ以降はアイテムブロック
+  PickIron: 5,
+  PickDiamond: 6,
+  Heal: 7,
+  Time: 8,
 } as const;
 export type BlockId = (typeof Block)[keyof typeof Block];
 
