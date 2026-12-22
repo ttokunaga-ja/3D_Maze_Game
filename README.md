@@ -33,7 +33,7 @@ Three.js + TypeScript + Vite で実装した 3D 迷路探索ゲームです。Cl
 ## 開発
 
 ```bash
-nvm use            # Node 24
+nvm use            # Node 26
 npm install
 npm run dev        # ローカル開発（HMR）
 npm run typecheck  # TypeScript 型チェック
@@ -44,7 +44,7 @@ npm run preview    # 本番ビルドのローカル確認
 ## Cloudflare Workers
 
 `main` への push または `gh workflow run deploy.yml --ref main` で本番を更新します。
-GitHub Actions は Node.js 24 で `npm ci`、型検査、`npm run build` を実行し、
+GitHub Actions は Node.js 26 で `npm ci`、型検査、`npm run build` を実行し、
 `cf deploy dist --dry-run` で検証した成果物を `cf deploy --prebuilt` で配信します。
 Worker は `3d-maze-game`、公開先は https://3dmazegame.takumi-tokunaga.com/ です。
 production 環境に `CLOUDFLARE_ACCOUNT_ID` と `CLOUDFLARE_API_TOKEN` を設定します。
